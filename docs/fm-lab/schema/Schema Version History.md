@@ -8,6 +8,8 @@ Two scope notes: this history covers the **solution catalog** (`db/fm_catalog.du
 
 | Schema version | fm-lab version | Date |
 |---|---|---|
+| [1.48.0](#1480) | 0.9.21 | 2026-11-30 |
+| [1.47.0](#1470) | 0.9.21 | 2026-11-30 |
 | [1.46.0](#1460) | 0.9.20 | 2026-11-22 |
 | [1.45.0](#1450) | 0.9.20 | 2026-11-22 |
 | [1.44.0](#1440) | 0.9.20 | 2026-11-21 |
@@ -62,6 +64,88 @@ Two scope notes: this history covers the **solution catalog** (`db/fm_catalog.du
 | [1.0.0](#100) | — | 2026-05-13 |
 
 ## Changes by version
+
+### 1.48.0
+
+Incremental imports per file and stable relationship sort fields (converter
+2.56.0). No new columns; the content of existing columns and links is corrected.
+
+**Incremental imports of several files.** An incremental import (`--changed-only`,
+the default of the web import) re-parses only the catalogs of a file that changed.
+Up to 1.47.0 the merge decided per run which catalogs were re-parsed, not per
+file. When one file of the batch re-parsed its layouts and another file kept its
+unchanged layouts, the second file lost its layout and layout-object script
+triggers, its duplicate census for layout objects and script steps, and the
+change stamp of its layout catalog. The import still ended without error; the
+only sign was the post-check warning *Duplicate census incomplete*, and
+re-importing the file did not help. Now every file keeps exactly the rows of the
+catalogs it did not re-parse. Related corrections:
+
+- A file whose name is the end of another file's name (for example `Settings`
+  and `PIM Settings`) is no longer treated as unchanged because of the other file.
+  Up to 1.47.0 rows of a table that became empty in the new export (for example
+  the DDR tables of an export without DDR info) could stay in the catalog.
+- After a converter update, an incremental import re-parses every catalog once,
+  not only the changed ones.
+- When the post-check finds an incomplete duplicate census, the next import
+  re-parses the affected files completely.
+- A file that fails during the import (for example out of memory) keeps its
+  previous catalog completely. Up to 1.47.0 its healthy parts were already
+  replaced and the catalog of the failed part was emptied until the next import.
+
+**Relationship sort fields.** FileMaker does not write the UUID of every
+sort-field reference in every export; for fields of external table occurrences
+the UUID is sometimes empty. Up to 1.47.0 such a sort field dropped out of
+`RelationshipCatalog.Left_Sort_Field_IDs` / `Right_Sort_Field_IDs` and lost its
+`sort_field` link — permanently when the UUID was empty in every export, or
+switching from one export to the next. In a large solution about one in ten
+sorted relationships was affected. The lists are now built from the field id, which every export carries;
+the UUID list keeps a `NULL` element where the UUID is empty, and the
+`sort_field` link resolves the field through the table occurrence and the field
+id.
+
+What this means for existing installations:
+
+- The first import after the update is a full rebuild (schema version change);
+  clustering is rebuilt with it. For a single-file import, run a batch import
+  first.
+- The rebuild restores triggers, census rows and change stamps that earlier
+  incremental imports lost; affected layouts and layout objects show their
+  script triggers again.
+- Relationships whose sort field lies in another file keep their sort field and
+  `sort_field` link in every export.
+
+### 1.47.0
+
+Field mapping of *Import Records* (converter 2.55.0). The field mapping of an
+import lists every target field with a mapping: *Import*, *Don't Import* or
+*Match Field*. Up to 1.46.0 every listed field got an `imports_to_field` link,
+also the fields the import leaves untouched. Most mappings are *Don't Import*,
+so most of these links were wrong.
+
+The catalog now follows what FileMaker executes:
+
+- *Import* → `imports_to_field`: the import writes the field.
+- *Match Field* → `finds_in_field`: an update import compares the field to find
+  the matching record. With *Add remaining data as new records* the new records
+  receive the match value, so the field also gets `imports_to_field`.
+- *Don't Import* → no link, also when the per-field auto-enter option is set
+  (that value comes from the field definition, not from the import source).
+
+The curated table `ScriptStepParamRoleMap` gains the column `Ref_XPath`: an
+explicit path to the field reference for parameters that the chain of parameter
+types cannot describe.
+
+What this means for existing installations:
+
+- The first import after the update is a full rebuild (schema version change);
+  clustering is rebuilt with it. For a single-file import, run a batch import
+  first.
+- Solutions with update or partial imports show far fewer `imports_to_field`
+  links. "Who writes this field" and the data trace no longer list imports that
+  do not touch the field.
+- Fields that only appeared in the field order of an import now count as unused
+  and show up in the unused-code findings.
 
 ### 1.46.0
 

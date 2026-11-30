@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Gemeinsam geändert",
-    "description": "Welche Module in einer Arbeitssitzung gemeinsam geändert werden: die Kopplung zwischen und innerhalb der Module der Cluster-Partition und die Arbeitssitzungen über Modulgrenzen hinweg."
+    "description": "Welche Module in einer Arbeitssitzung gemeinsam geändert werden: wie viel der Arbeit innerhalb eines Moduls der Cluster-Partition bleibt, und die Arbeitssitzungen über Modulgrenzen hinweg."
   },
   "layout": {
     "cochange_no_meta.props.title": "Keine Änderungsstempel",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Gleiches Modul (%)",
     "cochange_kpistrip.props.items[3].label": "Zufällig (%)",
     "cochange_kpistrip.props.items[4].label": "Große Sitzungen",
-    "cochange_coupling.props.title": "Modul-Kopplung",
-    "cochange_coupling.props.subtitle": "Gewichtete Objektpaare aus den Arbeitssitzungen: Jedes Objekt verteilt das Gewicht 1 auf die übrigen Objekte seiner Sitzung, damit große Sitzungen nicht dominieren.",
-    "cochange_coupling_chips.props.options[0].label": "Zwischen Modulen",
-    "cochange_coupling_chips.props.options[1].label": "Innerhalb eines Moduls",
-    "cochange_between_table.props.searchPlaceholder": "Modul suchen",
-    "cochange_between_table.props.columns[0].label": "Modul",
-    "cochange_between_table.props.columns[1].label": "Modul",
-    "cochange_between_table.props.columns[2].label": "Gewicht",
-    "cochange_between_table.props.columns[3].label": "Paare",
-    "cochange_between_table.props.columns[4].label": "Sitzungen",
-    "cochange_between_table.props.empty.message": "Keine Arbeitssitzung in diesem Zeitraum hat zwei Module berührt.",
-    "cochange_within_table.props.searchPlaceholder": "Modul suchen",
-    "cochange_within_table.props.columns[0].label": "Modul",
-    "cochange_within_table.props.columns[1].label": "Gewicht",
-    "cochange_within_table.props.columns[2].label": "Paare",
-    "cochange_within_table.props.columns[3].label": "Sitzungen",
-    "cochange_within_table.props.empty.message": "Keine Arbeitssitzung in diesem Zeitraum hat zwei Objekte eines Moduls geändert.",
     "cochange_sessions.props.title": "Sitzungen über Modulgrenzen",
     "cochange_sessions.props.subtitle": "Arbeitssitzungen, die zwei oder mehr Module berührt haben — öffne eine, um ihre Änderungen aufzulisten.",
     "cochange_sessions_table.props.columns[0].label": "Beginn",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Hinweis",
     "cochange_sessions_table.props.empty.message": "Keine Arbeitssitzung in diesem Zeitraum ging über eine Modulgrenze.",
     "cochange_basis.props.title": "Datenbasis",
-    "cochange_basis_md.props.content": "Eine **Arbeitssitzung** fasst die Einzeländerungen einer Person mit Lücken von höchstens 30 Minuten zusammen, wie im Dashboard *Letzte Änderungen* — ohne Massenereignisse und technische Autoren. **Module** sind die Communities der Cluster-Partition, benannt von `fm-graph-cluster`; {{module_coverage_pct}} % der Sitzungsobjekte gehören zu einem. Die übrigen sind isolierte Knoten des Objektgraphen: Sie zählen bei der Sitzungsgröße mit, ihre Paare bleiben aus der Kopplung heraus. **Gleiches Modul** ist der gewichtete Anteil der Paare innerhalb eines Moduls; **zufällig** ist der Anteil, den ein zufälliges Objektpaar erreichen würde (Σ p² über die Modulgrößen). Sitzungen mit mehr als 50 Objekten sind als groß markiert."
+    "cochange_basis_md.props.content": "Eine **Arbeitssitzung** fasst die Einzeländerungen einer Person mit Lücken von höchstens 30 Minuten zusammen, wie im Dashboard *Letzte Änderungen* — ohne Massenereignisse und technische Autoren. **Module** sind die Communities der Cluster-Partition, benannt von `fm-graph-cluster`; {{module_coverage_pct}} % der Sitzungsobjekte gehören zu einem. Die übrigen sind isolierte Knoten des Objektgraphen: Sie zählen bei der Sitzungsgröße mit, ihre Paare bleiben aus den Anteilen heraus. **Gleiches Modul** ist der gewichtete Anteil der Paare innerhalb eines Moduls; **zufällig** ist der Anteil, den ein zufälliges Objektpaar erreichen würde (Σ p² über die Modulgrößen). Sitzungen mit mehr als 50 Objekten sind als groß markiert."
   }
 }

@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Modifiés ensemble",
-    "description": "Quels modules sont modifiés ensemble au cours d’une session de travail : le couplage entre et au sein des modules de la partition en clusters, et les sessions de travail qui franchissent les limites de module."
+    "description": "Quels modules sont modifiés ensemble au cours d’une session de travail : quelle part du travail reste au sein d’un module de la partition en clusters, et les sessions de travail qui franchissent les limites de module."
   },
   "layout": {
     "cochange_no_meta.props.title": "Aucun horodatage de modification",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Même module (%)",
     "cochange_kpistrip.props.items[3].label": "Par hasard (%)",
     "cochange_kpistrip.props.items[4].label": "Grandes sessions",
-    "cochange_coupling.props.title": "Couplage des modules",
-    "cochange_coupling.props.subtitle": "Paires d’objets pondérées issues des sessions de travail : chaque objet répartit le poids 1 sur les autres objets de sa session, pour que les grandes sessions ne dominent pas.",
-    "cochange_coupling_chips.props.options[0].label": "Entre modules",
-    "cochange_coupling_chips.props.options[1].label": "Au sein d’un module",
-    "cochange_between_table.props.searchPlaceholder": "Rechercher un module",
-    "cochange_between_table.props.columns[0].label": "Module",
-    "cochange_between_table.props.columns[1].label": "Module",
-    "cochange_between_table.props.columns[2].label": "Poids",
-    "cochange_between_table.props.columns[3].label": "Paires",
-    "cochange_between_table.props.columns[4].label": "Sessions",
-    "cochange_between_table.props.empty.message": "Aucune session de travail de cette période n’a touché deux modules.",
-    "cochange_within_table.props.searchPlaceholder": "Rechercher un module",
-    "cochange_within_table.props.columns[0].label": "Module",
-    "cochange_within_table.props.columns[1].label": "Poids",
-    "cochange_within_table.props.columns[2].label": "Paires",
-    "cochange_within_table.props.columns[3].label": "Sessions",
-    "cochange_within_table.props.empty.message": "Aucune session de travail de cette période n’a modifié deux objets d’un même module.",
     "cochange_sessions.props.title": "Sessions entre modules",
     "cochange_sessions.props.subtitle": "Sessions de travail ayant touché deux modules ou plus — ouvrez-en une pour lister ses modifications.",
     "cochange_sessions_table.props.columns[0].label": "Début",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Remarque",
     "cochange_sessions_table.props.empty.message": "Aucune session de travail de cette période n’a franchi une limite de module.",
     "cochange_basis.props.title": "Base des données",
-    "cochange_basis_md.props.content": "Une **session de travail** regroupe les modifications individuelles d’une personne avec des pauses de 30 minutes au plus, comme dans le tableau de bord *Modifications récentes* — sans événements de masse ni auteurs techniques. Les **modules** sont les communautés de la partition en clusters, nommées par `fm-graph-cluster` ; {{module_coverage_pct}} % des objets des sessions appartiennent à l’un d’eux. Les autres sont des nœuds isolés du graphe d’objets : ils comptent dans la taille de la session, mais leurs paires sont exclues du couplage. **Même module** est la part pondérée des paires au sein d’un module ; **par hasard** est la part qu’atteindrait une paire d’objets aléatoire (Σ p² sur les tailles de module). Les sessions de plus de 50 objets sont marquées comme grandes."
+    "cochange_basis_md.props.content": "Une **session de travail** regroupe les modifications individuelles d’une personne avec des pauses de 30 minutes au plus, comme dans le tableau de bord *Modifications récentes* — sans événements de masse ni auteurs techniques. Les **modules** sont les communautés de la partition en clusters, nommées par `fm-graph-cluster` ; {{module_coverage_pct}} % des objets des sessions appartiennent à l’un d’eux. Les autres sont des nœuds isolés du graphe d’objets : ils comptent dans la taille de la session, mais leurs paires sont exclues des parts. **Même module** est la part pondérée des paires au sein d’un module ; **par hasard** est la part qu’atteindrait une paire d’objets aléatoire (Σ p² sur les tailles de module). Les sessions de plus de 50 objets sont marquées comme grandes."
   }
 }

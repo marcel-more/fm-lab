@@ -2721,7 +2721,10 @@ INSERT INTO ScriptStepRoleMap VALUES
     -- Feld als Sortier-Kriterium
     (39,  'Sort Records',             'sorts_by_field'),
     (154, 'Sort Records by Field',    'sorts_by_field'),
-    -- Import-Ziel / Export-Quelle / Dialog-Eingabe
+    -- Import-Ziel / Export-Quelle / Dialog-Eingabe. Import Records: P2 liest nur
+    -- die Zuordnungen „importieren" (Map kind 0) und „abgleichen" (kind 2); die
+    -- Rolle hier gilt für kind 0, das Abgleichfeld bekommt seine Rolle über
+    -- ScriptStepParamRoleMap (unten, Ref_XPath).
     (35,  'Import Records',           'imports_to_field'),
     (36,  'Export Records',           'exports_from_field'),
     (87,  'Show Custom Dialog',       'inputs_to_field'),
@@ -2763,34 +2766,48 @@ INSERT INTO ScriptStepRoleMap VALUES
 --       anderer Aktion im XML — konservativ lesend)
 --   242 Source (PDF) und Use print options from lesen, Save print options to schreibt
 --   244 Source (PDF, das angehängt wird) liest — das Ziel ist die offene PDF-Datei
+--   35  Import Records: das Abgleichfeld (Map kind 2) ist Suchkriterium des Updates
+--       (finds_in_field); mit „Restliche Daten als neue Datensätze hinzufügen"
+--       (ImportField/@addasnew="True") schreibt der Import es zusätzlich in die neuen
+--       Datensätze (imports_to_field — P2 liefert dafür eine zweite Referenzzeile).
+--       Die Importziele (kind 0) behalten die Rolle des Step-Typs.
+-- Ref_XPath (Schema 1.47.0): expliziter XPath relativ zu Parameters_XML bis zur
+-- FieldReference, wo die Parameter/@type-Kette nicht reicht (Elemente unterhalb des
+-- Parameters, Prädikate auf Attribute wie Map/@kind). Gesetzt → hat Vorrang vor der
+-- aus Param_Path gebauten Kette; Param_Path bleibt dann reiner Schlüssel.
 -- Keine Laufzeit-Abhängigkeit zur Referenz-DB; volatil wie ScriptStepRoleMap.
 CREATE OR REPLACE TABLE ScriptStepParamRoleMap (
     Step_ID INTEGER NOT NULL,
     Canonical_Name VARCHAR NOT NULL,
     Param_Path VARCHAR NOT NULL,
     Action_Value VARCHAR,
-    Link_Role VARCHAR NOT NULL
+    Link_Role VARCHAR NOT NULL,
+    Ref_XPath VARCHAR
 );
 INSERT INTO ScriptStepParamRoleMap VALUES
-    (213, 'Fine-Tune Model',                    'Target',                        NULL, 'sets_field'),
-    (213, 'Fine-Tune Model',                    'FineTuneDataCompleteField',     NULL, 'reads_field'),
-    (216, 'Insert Embedding in Found Set',      'LLMBulkEmbeddingField',         NULL, 'reads_field'),
-    (216, 'Insert Embedding in Found Set',      'Target',                        NULL, 'sets_field'),
-    (218, 'Perform Semantic Find',              'FieldReference',                NULL, 'finds_in_field'),
-    (218, 'Perform Semantic Find',              'SaveResult/Target',             NULL, 'sets_field'),
-    (220, 'Generate Response from Model',       'Target',                        NULL, 'sets_field'),
-    (220, 'Generate Response from Model',       'LLMMessages/Target',            NULL, 'reads_field'),
-    (220, 'Generate Response from Model',       'LLMToolCallsFromModel/Target',  NULL, 'sets_field'),
-    (222, 'Configure Regression Model',         'LLMTrainVectorsField',          NULL, 'reads_field'),
-    (222, 'Configure Regression Model',         'LLMTrainLabelsField',           NULL, 'reads_field'),
-    (222, 'Configure Regression Model',         'Target',                        '1',  'sets_field'),
-    (222, 'Configure Regression Model',         'Target',                        '2',  'reads_field'),
-    (240, 'Insert Image Captions in Found Set', 'LLMBulkEmbeddingField',         NULL, 'reads_field'),
-    (240, 'Insert Image Captions in Found Set', 'Target',                        NULL, 'sets_field'),
-    (242, 'Print PDF',                          'Source/Target',                 NULL, 'reads_field'),
-    (242, 'Print PDF',                          'UsePrintOptionsFrom/Target',    NULL, 'reads_field'),
-    (242, 'Print PDF',                          'SavePrintOptionsTo/Target',     NULL, 'sets_field'),
-    (244, 'Append PDF',                         'Target',                        NULL, 'reads_field');
+    (213, 'Fine-Tune Model',                    'Target',                        NULL, 'sets_field',     NULL),
+    (213, 'Fine-Tune Model',                    'FineTuneDataCompleteField',     NULL, 'reads_field',    NULL),
+    (216, 'Insert Embedding in Found Set',      'LLMBulkEmbeddingField',         NULL, 'reads_field',    NULL),
+    (216, 'Insert Embedding in Found Set',      'Target',                        NULL, 'sets_field',     NULL),
+    (218, 'Perform Semantic Find',              'FieldReference',                NULL, 'finds_in_field', NULL),
+    (218, 'Perform Semantic Find',              'SaveResult/Target',             NULL, 'sets_field',     NULL),
+    (220, 'Generate Response from Model',       'Target',                        NULL, 'sets_field',     NULL),
+    (220, 'Generate Response from Model',       'LLMMessages/Target',            NULL, 'reads_field',    NULL),
+    (220, 'Generate Response from Model',       'LLMToolCallsFromModel/Target',  NULL, 'sets_field',     NULL),
+    (222, 'Configure Regression Model',         'LLMTrainVectorsField',          NULL, 'reads_field',    NULL),
+    (222, 'Configure Regression Model',         'LLMTrainLabelsField',           NULL, 'reads_field',    NULL),
+    (222, 'Configure Regression Model',         'Target',                        '1',  'sets_field',     NULL),
+    (222, 'Configure Regression Model',         'Target',                        '2',  'reads_field',    NULL),
+    (240, 'Insert Image Captions in Found Set', 'LLMBulkEmbeddingField',         NULL, 'reads_field',    NULL),
+    (240, 'Insert Image Captions in Found Set', 'Target',                        NULL, 'sets_field',     NULL),
+    (242, 'Print PDF',                          'Source/Target',                 NULL, 'reads_field',    NULL),
+    (242, 'Print PDF',                          'UsePrintOptionsFrom/Target',    NULL, 'reads_field',    NULL),
+    (242, 'Print PDF',                          'SavePrintOptionsTo/Target',     NULL, 'sets_field',     NULL),
+    (244, 'Append PDF',                         'Target',                        NULL, 'reads_field',    NULL),
+    (35,  'Import Records',                     'ImportField/Match',             NULL, 'finds_in_field',
+        '/ParameterValues/Parameter[@type=''ImportField'']/ImportField/Field/Map[@kind=''2'']/FieldReference'),
+    (35,  'Import Records',                     'ImportField/MatchAddAsNew',     NULL, 'imports_to_field',
+        '/ParameterValues/Parameter[@type=''ImportField'']/ImportField[@addasnew=''True'']/Field/Map[@kind=''2'']/FieldReference');
 
 -- StepFieldParamRoles — die Rolle je Feld-Referenz dieser Steps, eine Zeile je
 -- Vorkommen (Occurrence = laufende Nummer gleicher Referenzen im Step, damit ein
@@ -2804,7 +2821,7 @@ WITH s AS (
     WHERE st.Step_ID IN (SELECT Step_ID FROM ScriptStepParamRoleMap)
       AND st.Parameters_XML LIKE '%FieldReference%'
 ),
-p AS (SELECT DISTINCT Step_ID, Param_Path FROM ScriptStepParamRoleMap),
+p AS (SELECT DISTINCT Step_ID, Param_Path, Ref_XPath FROM ScriptStepParamRoleMap),
 x AS (
     SELECT s.Step_UUID, s.File_Name, s.Step_ID, p.Param_Path,
            xml_extract_text(s.Parameters_XML, xp.path || '/@id')                         AS ids,
@@ -2813,9 +2830,11 @@ x AS (
                '/ParameterValues/Parameter[@type=''LLMTrainActions'']/List/@value')[1]   AS action_value
     FROM s
     JOIN p ON p.Step_ID = s.Step_ID,
-    LATERAL (SELECT '/ParameterValues/Parameter[@type='''
+    -- Ref_XPath gesetzt → expliziter Pfad; sonst Kette der Parameter/@type
+    LATERAL (SELECT COALESCE(p.Ref_XPath,
+                    '/ParameterValues/Parameter[@type='''
                     || replace(p.Param_Path, '/', ''']/Parameter[@type=''')
-                    || ''']/FieldReference' AS path) xp
+                    || ''']/FieldReference') AS path) xp
 ),
 refs AS (
     SELECT x.Step_UUID, x.File_Name, x.Step_ID, x.Param_Path, x.action_value,
@@ -3672,6 +3691,9 @@ UNION ALL
 -- einer Relation konstant). Die Sort-FieldReference-UUID ist kontext-synthetisch → über
 -- (TO_UUID, Feld-id) auf die kanonische Feld-UUID auflösen (Feld-id entity-frei),
 -- Fallback = synthetische UUID. Schließt die zuvor 122 Phantom-sort_field-Links.
+-- The arrays are filtered on the field id in P1 (not on the UUID, which FileMaker
+-- does not write in every export); an empty UUID is a NULL element. A sort field
+-- that neither resolves via (TO, id) nor carries a UUID yields no link.
 SELECT
     rk.Rel_Key as Source_UUID,
     'Relationship' as Source_Type,
@@ -3689,13 +3711,13 @@ FROM (
                UNNEST(Left_Sort_Field_UUIDs) AS sort_field_uuid,
                UNNEST(Left_Sort_Field_IDs) AS sort_field_id,
                UNNEST(Left_Sort_Field_TO_UUIDs) AS sort_to_uuid
-        FROM RelationshipCatalog WHERE Left_Sort_Field_UUIDs IS NOT NULL
+        FROM RelationshipCatalog WHERE Left_Sort_Field_IDs IS NOT NULL
         UNION ALL
         SELECT Rel_ID, File_Name, 'right' AS side,
                UNNEST(Right_Sort_Field_UUIDs),
                UNNEST(Right_Sort_Field_IDs),
                UNNEST(Right_Sort_Field_TO_UUIDs)
-        FROM RelationshipCatalog WHERE Right_Sort_Field_UUIDs IS NOT NULL
+        FROM RelationshipCatalog WHERE Right_Sort_Field_IDs IS NOT NULL
     )
 ) rc
 JOIN _rel_key rk ON rk.Rel_ID = rc.Rel_ID AND rk.File_Name = rc.File_Name
@@ -3705,6 +3727,7 @@ LEFT JOIN FieldsForTables f_canon
       AND f_canon.File_Name = regexp_replace(COALESCE(NULLIF(toc.DS_Name, ''), toc.File_Name), '\.fmp12$', '')
       AND f_canon.Field_ID = rc.sort_field_id
 LEFT JOIN ObjectCatalog oc_target ON COALESCE(f_canon.Field_UUID, rc.sort_field_uuid) = oc_target.Object_UUID AND oc_target.Object_Type = 'Field'
+WHERE COALESCE(f_canon.Field_UUID, rc.sort_field_uuid) IS NOT NULL
 
 UNION ALL
 

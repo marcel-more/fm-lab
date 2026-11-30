@@ -3,7 +3,7 @@
 Part of the [FM-Lab schema](../Schema.md) · Scripts & script steps · `db/fm_catalog.duckdb` (solution catalog)
 **Source:** derived at import from the data source of every *Import Records* step ([StepsForScripts](StepsForScripts.md), `Parameters_XML`)
 
-Where an *Import Records* step takes its data from. One row per step that names a data source — its kind, the path list or formula as written, the XSL of an XML import, and for a FileMaker source the file of the solution the path points to. The target fields of the import are not repeated here: they are the step's `imports_to_field` links (see `v_script_step_links`).
+Where an *Import Records* step takes its data from. One row per step that names a data source — its kind, the path list or formula as written, the XSL of an XML import, and for a FileMaker source the file of the solution the path points to. The target fields of the import are not repeated here: they are the step's `imports_to_field` links (see `v_script_step_links`) — only the fields with the mapping *Import*; a match field is `finds_in_field`, a field set to *Don't Import* has no link.
 
 ## Columns
 

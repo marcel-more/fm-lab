@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Samen gewijzigd",
-    "description": "Welke modules in één werksessie samen gewijzigd worden: de koppeling tussen en binnen de modules van de clusterindeling en de werksessies over modulegrenzen heen."
+    "description": "Welke modules in één werksessie samen gewijzigd worden: hoeveel van het werk binnen één module van de clusterindeling blijft en de werksessies over modulegrenzen heen."
   },
   "layout": {
     "cochange_no_meta.props.title": "Geen wijzigingsstempels",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Zelfde module (%)",
     "cochange_kpistrip.props.items[3].label": "Toevallig (%)",
     "cochange_kpistrip.props.items[4].label": "Grote sessies",
-    "cochange_coupling.props.title": "Modulekoppeling",
-    "cochange_coupling.props.subtitle": "Gewogen objectparen uit de werksessies: elk object verdeelt het gewicht 1 over de andere objecten van zijn sessie, zodat grote sessies niet domineren.",
-    "cochange_coupling_chips.props.options[0].label": "Tussen modules",
-    "cochange_coupling_chips.props.options[1].label": "Binnen een module",
-    "cochange_between_table.props.searchPlaceholder": "Zoek module",
-    "cochange_between_table.props.columns[0].label": "Module",
-    "cochange_between_table.props.columns[1].label": "Module",
-    "cochange_between_table.props.columns[2].label": "Gewicht",
-    "cochange_between_table.props.columns[3].label": "Paren",
-    "cochange_between_table.props.columns[4].label": "Sessies",
-    "cochange_between_table.props.empty.message": "Geen werksessie in deze periode raakte twee modules.",
-    "cochange_within_table.props.searchPlaceholder": "Zoek module",
-    "cochange_within_table.props.columns[0].label": "Module",
-    "cochange_within_table.props.columns[1].label": "Gewicht",
-    "cochange_within_table.props.columns[2].label": "Paren",
-    "cochange_within_table.props.columns[3].label": "Sessies",
-    "cochange_within_table.props.empty.message": "Geen werksessie in deze periode wijzigde twee objecten van één module.",
     "cochange_sessions.props.title": "Sessies over modulegrenzen",
     "cochange_sessions.props.subtitle": "Werksessies die twee of meer modules raakten — open er een om de wijzigingen te tonen.",
     "cochange_sessions_table.props.columns[0].label": "Begin",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Opmerking",
     "cochange_sessions_table.props.empty.message": "Geen werksessie in deze periode ging over een modulegrens.",
     "cochange_basis.props.title": "Gegevensbasis",
-    "cochange_basis_md.props.content": "Een **werksessie** bundelt de afzonderlijke wijzigingen van één persoon met tussenpozen van hoogstens 30 minuten, zoals in het dashboard *Recente wijzigingen* — zonder massagebeurtenissen en technische auteurs. **Modules** zijn de communities van de clusterindeling, benoemd door `fm-graph-cluster`; {{module_coverage_pct}} % van de sessieobjecten hoort bij een module. De overige zijn geïsoleerde knooppunten van de objectgraaf: ze tellen mee in de sessiegrootte, hun paren blijven buiten de koppeling. **Zelfde module** is het gewogen aandeel paren binnen één module; **toevallig** is het aandeel dat een willekeurig objectpaar zou halen (Σ p² over de modulegroottes). Sessies met meer dan 50 objecten zijn als groot gemarkeerd."
+    "cochange_basis_md.props.content": "Een **werksessie** bundelt de afzonderlijke wijzigingen van één persoon met tussenpozen van hoogstens 30 minuten, zoals in het dashboard *Recente wijzigingen* — zonder massagebeurtenissen en technische auteurs. **Modules** zijn de communities van de clusterindeling, benoemd door `fm-graph-cluster`; {{module_coverage_pct}} % van de sessieobjecten hoort bij een module. De overige zijn geïsoleerde knooppunten van de objectgraaf: ze tellen mee in de sessiegrootte, hun paren blijven buiten de aandelen. **Zelfde module** is het gewogen aandeel paren binnen één module; **toevallig** is het aandeel dat een willekeurig objectpaar zou halen (Σ p² over de modulegroottes). Sessies met meer dan 50 objecten zijn als groot gemarkeerd."
   }
 }

@@ -37,9 +37,9 @@ The *Source → Target* column lists the documented carrier types; a role can ha
 | `displays_symbol`      | LayoutObject → BuiltinFunction                                                | A valid `{{…}}` symbol of a text object displays the value of `Get(<Symbol>)` |
 | `displays_variable`    | LayoutObject → Variable                                                       | A merge variable is displayed on the layout                     |
 | `exports_from_field`   | Script → Field                                                                | Export-class steps read the field                               |
-| `finds_in_field`       | Script → Field                                                                | Find-class steps constrain on the field                         |
+| `finds_in_field`       | Script → Field                                                                | Find-class steps constrain on the field; match field of an update import |
 | `grants_privilege`     | PrivilegeSet → ExtendedPrivilege                                              | The privilege set grants this extended privilege                |
-| `imports_to_field`     | Script → Field                                                                | Import-class steps write the field                              |
+| `imports_to_field`     | Script → Field                                                                | Import-class steps write the field (*Import* mapping only)      |
 | `inputs_to_field`      | Script → Field                                                                | Insert-class steps target the field                             |
 | `installs_menuset`     | Script → CustomMenuSet                                                        | Install Menu Set step                                           |
 | `left_field`           | Relationship → Field                                                          | Join-predicate field of the left side (one pair per predicate)  |

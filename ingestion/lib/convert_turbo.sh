@@ -851,9 +851,12 @@ _turbo_catalog_feeds_multifed() {
     esac
 }
 
-# For a multi-fed table $1: the provenance values of the feeders REPARSED in THIS run
-# (from SEENCAT). Only these provenance classes are deleted in the master — the classes
-# of skipped feeders stay untouched (this enables the LayoutCatalog skip). Empty
+# For a multi-fed table $1: the provenance values of the feeders REPARSED for ONE file
+# in this run ($2 = that file's catalog set, built per file in _turbo_merge_catalog).
+# Only these provenance classes are deleted for that file — the classes of its skipped
+# feeders stay untouched (this enables the LayoutCatalog skip). The set must be the
+# file's own: a run-wide set would delete the LayoutCatalog-fed rows of a file whose
+# LayoutCatalog was skipped as soon as ANOTHER file of the batch reparsed its own. Empty
 # → no known provenance map → the caller falls back to a File-scoped DELETE (conservative).
 # Assumption: ScriptTriggers.Owner_Type ∈ {File(main), Layout/LayoutObject(LayoutCatalog)}
 # (prod verified). New provenance/feeder → add it here.
@@ -863,7 +866,7 @@ _turbo_catalog_feeds_multifed() {
 # tools/tests/regression/census_feeder_map.sh fails on any drift. The CatalogChangeMeta
 # lists mirror the stamp_catalogs lists of its P1 producers (same guard).
 _turbo_multifed_delete_types() {
-    local t="$1" seen=" $2 " types=""   # $2 = space-delimited set of catalogs reparsed this run
+    local t="$1" seen=" $2 " types=""   # $2 = space-delimited set of catalogs reparsed for this file
     case "$t" in
         ScriptTriggers)
             case "$seen" in *" main "*)          types="$types${types:+,}'File'" ;; esac
@@ -964,8 +967,22 @@ _turbo_merge_catalog() {
     MERGE_RC=0
     local -a CID CCAT CFN
     local cid cat cfn
+    # File-atomic merge: a file whose per-file rc is not 0 (a chunk failed, OOM, split
+    # error) contributes NO chunk. Merging its good chunks would replace part of the
+    # file (main and the healthy catalogs) and delete the owner tables of the failed
+    # catalog without re-inserting them — a mixed catalog until the next run. Left out,
+    # the file keeps its previous state completely; _turbo_write_manifest skips it too,
+    # so the next run re-parses what changed. (rc sidecars are written right before
+    # this merge; newline-delimited set of XML base names, bash-3.2-safe.)
+    local _failed_fn=$'\n' _fi _ffn
+    for _fi in "${!XML_FILES[@]}"; do
+        [ "$(cat "$PARTDB_DIR/${_fi}.rc" 2>/dev/null)" = "0" ] && continue
+        _ffn="$(basename "${XML_FILES[$_fi]}")"; _ffn="${_ffn%.xml}"
+        _failed_fn="$_failed_fn$_ffn"$'\n'
+    done
     while IFS=$'\t' read -r cid cat cfn; do
         [ -z "$cid" ] && continue
+        case "$_failed_fn" in *$'\n'"$cfn"$'\n'*) continue ;; esac
         [ "$(cat "$STREAMING_DIR/chunk_${cid}.rc" 2>/dev/null)" = "0" ] || continue
         [ -f "$STREAMING_DIR/chunk_${cid}.duckdb" ] || continue
         CID+=("$cid"); CCAT+=("$cat"); CFN+=("$cfn")
@@ -997,6 +1014,32 @@ _turbo_merge_catalog() {
         for tk in $owned; do OWNER_K+=("$tk"); OWNER_V+=("$cat"); done
     done
     while IFS= read -r t; do [ -n "$t" ] && { _catmerge_owner_of "$t" || { OWNER_K+=("$t"); OWNER_V+=("main"); }; }; done <<< "$tables"
+
+    # Per XML file: the catalogs reparsed for THAT file (parallel arrays PF_FN → PF_CATS,
+    # bash-3.2-safe). The run-wide _seencat above only drives the ownership map (owner
+    # per TABLE); every DELETE that depends on what was reparsed must use the file's own
+    # set — the catalog gate skips per file, so one file may reparse a catalog that
+    # another file of the same batch skipped.
+    local -a PF_FN PF_CATS; local _pk _pf_hit _pf_result
+    for i in "${!CID[@]}"; do
+        _pf_hit=""
+        for _pk in "${!PF_FN[@]}"; do
+            [ "${PF_FN[$_pk]}" = "${CFN[$i]}" ] && { _pf_hit="$_pk"; break; }
+        done
+        if [ -z "$_pf_hit" ]; then
+            PF_FN+=("${CFN[$i]}"); PF_CATS+=("${CCAT[$i]}")
+        else
+            case " ${PF_CATS[$_pf_hit]} " in *" ${CCAT[$i]} "*) ;; *) PF_CATS[$_pf_hit]="${PF_CATS[$_pf_hit]} ${CCAT[$i]}" ;; esac
+        fi
+    done
+    # Sets _pf_result to the reparsed-catalog set of XML file $1 (empty if none).
+    _catmerge_file_cats() {
+        local _q; _pf_result=""
+        for _q in "${!PF_FN[@]}"; do
+            [ "${PF_FN[$_q]}" = "$1" ] && { _pf_result="${PF_CATS[$_q]}"; return 0; }
+        done
+        return 1
+    }
 
     # Seed ONLY in a full build (master missing): an empty, schema'd master from a chunk.
     # On incremental the existing master (with P2–P6) stays the base — below, DELETE-by-File
@@ -1097,6 +1140,11 @@ _turbo_merge_catalog() {
         done
         printf '%s' "$out"
     }
+    # Membership in _gate_skipped is matched on WHOLE lines ("<file>\t<catalog>"): a
+    # substring match took "Settings<TAB>LayoutCatalog" as skipped whenever "PIM Settings" had
+    # skipped its LayoutCatalog — the shorter-named file then left the owner scope, and
+    # rows of a table that dropped to zero in its re-export survived.
+    local _nl=$'\n'
     _catmerge_owner_files_pq() {   # $1 = table → parquet list literal of the main chunks in DELETE scope (may be empty)
         local t="$1" cats c j f fn list="" skip
         cats="$(_catmerge_static_owner_cats "$t")"
@@ -1104,7 +1152,7 @@ _turbo_merge_catalog() {
             [ "${CCAT[$j]}" = "main" ] || continue
             fn="${CFN[$j]}"; skip=false
             for c in $cats; do
-                case "$_gate_skipped" in *"$fn	$c"*) skip=true ;; esac
+                case "$_nl$_gate_skipped$_nl" in *"$_nl$fn	$c$_nl"*) skip=true ;; esac
             done
             $skip && continue
             f="$pqdir/FilesCatalog/${CID[$j]}.parquet"
@@ -1119,15 +1167,26 @@ _turbo_merge_catalog() {
         [ -z "$t" ] && continue
         has_pq=false; ls "$pqdir/$t"/*.parquet >/dev/null 2>&1 && has_pq=true
         if _turbo_table_multifed "$t"; then
-            # Provenance-scoped DELETE: delete only the Owner_Type classes of the feeders
-            # reparsed in THIS run, across ALL processed files (the FilesCatalog parquet
-            # carries the internal File_Names; main is always reparsed → contains all). This
-            # keeps triggers of skipped feeders (e.g. LayoutCatalog) intact, while a trigger
-            # removed in a reparsed feeder (drop-to-0) is still deleted.
-            # Without a provenance map OR without the FilesCatalog parquet → conservatively File-scoped.
-            dtypes="$(_turbo_multifed_delete_types "$t" "$_seencat")"
-            if [ -n "$dtypes" ] && ls "$pqdir/FilesCatalog"/*.parquet >/dev/null 2>&1; then
-                echo "DELETE FROM \"$t\" WHERE \"File_Name\" IN (SELECT \"File_Name\" FROM read_parquet('$pqdir/FilesCatalog/*.parquet', union_by_name=true)) AND \"$(_turbo_multifed_prov_col "$t")\" IN ($dtypes);" >> "$msql"
+            # Provenance-scoped DELETE, PER FILE: for each processed file (its main chunk's
+            # FilesCatalog parquet carries the internal File_Name) delete only the provenance
+            # classes of the feeders reparsed for THAT file. This keeps rows of the file's
+            # skipped feeders (e.g. LayoutCatalog triggers) intact even when another file
+            # of the batch reparsed the same catalog, while a row removed in a reparsed
+            # feeder (drop-to-0) is still deleted.
+            # No file with a provenance map and a FilesCatalog parquet → conservatively File-scoped.
+            local _mf_any=false _mj _mpq
+            for _mj in "${!CID[@]}"; do
+                [ "${CCAT[$_mj]}" = "main" ] || continue
+                _mpq="$pqdir/FilesCatalog/${CID[$_mj]}.parquet"
+                [ -f "$_mpq" ] || continue
+                _catmerge_file_cats "${CFN[$_mj]}"
+                dtypes="$(_turbo_multifed_delete_types "$t" "$_pf_result")"
+                [ -n "$dtypes" ] || continue
+                echo "DELETE FROM \"$t\" WHERE \"File_Name\" IN (SELECT \"File_Name\" FROM read_parquet('$_mpq')) AND \"$(_turbo_multifed_prov_col "$t")\" IN ($dtypes);" >> "$msql"
+                _mf_any=true
+            done
+            if $_mf_any; then
+                :
             elif $has_pq; then
                 echo "DELETE FROM \"$t\" WHERE \"File_Name\" IN (SELECT DISTINCT \"File_Name\" FROM read_parquet('$pqdir/$t/*.parquet', union_by_name=true));" >> "$msql"
             fi
@@ -1175,12 +1234,18 @@ _turbo_merge_catalog() {
 #      resolves this correctly via sequential DELETE-by-File → "last wins" (long
 #      documented as a catmerge precondition, but it was unchecked → test-data-specific crash).
 # Either not met → return 1 → part-path fallback (catalog-agnostic, collision-safe).
-_turbo_catmerge_ok() {
+# Condition (1) alone: _turbo_catmerge_catalogs_known — needs only the chunkmap, so the
+# catalog gate can ask it BEFORE the dispatch.
+_turbo_catmerge_catalogs_known() {
     local c
     while IFS= read -r c; do
         [ -z "$c" ] && continue
         [ "$(_turbo_catalog_owned "$c")" = "?" ] && return 1
     done < <(duckdb_cli -readonly "$CHUNKMAP_DB" -noheader -list -c "SELECT DISTINCT catalog FROM chunkmap;" 2>/dev/null)
+    return 0
+}
+_turbo_catmerge_ok() {
+    _turbo_catmerge_catalogs_known || return 1
 
     # (2) Collect the internal File_Name per main chunk (= per physical XML file) and
     # check for duplicates. ONE duckdb run (sequential ATTACH→SELECT→DETACH, max. 1 DB
@@ -1829,7 +1894,12 @@ _turbo_phase_r() {
 # Marks unchanged NON-main catalogs of changed files as skipped_unchanged, provided
 # (a) --changed-only without --force-rebuild, (b) the batch is COLLISION-FREE
 # (otherwise the part-path fallback kicks in at Phase C, which does not respect
-# catalog skips), (c) the current catalog_hash == manifest_catalog.catalog_hash.
+# catalog skips), (c) the current catalog_hash == manifest_catalog.catalog_hash,
+# (d) the file's manifest row was written by THIS converter and schema version — a
+# converter change must reach unchanged catalogs too, not only the main chunk,
+# (e) Phase C will take the catalog-granular merge: with FM_TURBO_NO_CATMERGE or a
+# catalog without an owner map the part path (_turbo_build_part) needs every chunk of
+# a file, so nothing may be skipped.
 # Effect: the dispatcher (status='pending') skips them, and _turbo_merge_catalog
 # produces no parquet for them → their master rows stay untouched (the scoped DELETE
 # is by construction, since DELETE is limited to the File_Names present in the parquet).
@@ -1838,8 +1908,11 @@ _turbo_catalog_gate() {
     $CHANGED_ONLY || return 0
     $FORCE_REBUILD && return 0
     [ -f "$MANIFEST_DB" ] || return 0
+    [ -n "${FM_TURBO_NO_CATMERGE:-}" ] && return 0
+    _turbo_catmerge_catalogs_known || return 0
     # Non-skippable catalogs: 'main' (metadata/manifest) + feeders of multi-fed tables.
-    local c _excl=""
+    local c _excl="" _cv _sv
+    _cv="${CONVERTER_VERSION//\'/\'\'}"; _sv="${SCHEMA_VERSION_EXPECTED//\'/\'\'}"
     while IFS= read -r c; do
         [ -z "$c" ] && continue
         _turbo_catalog_feeds_multifed "$c" && _excl="$_excl${_excl:+,}'${c//\'/\'\'}'"
@@ -1865,6 +1938,10 @@ _turbo_catalog_gate() {
             JOIN mf.manifest_catalog mc
               ON mc.file_name = cur.file_name AND mc.catalog = cur.catalog
              AND mc.catalog_hash = cur.h
+            -- Only hashes stamped by THIS converter/schema version count as unchanged:
+            JOIN mf.manifest_file mv
+              ON mv.file_name = cur.file_name
+             AND mv.converter_version = '$_cv' AND mv.schema_version = '$_sv'
             -- Only if there is NO internal File_Name collision among the batch files:
             WHERE NOT EXISTS (
                 SELECT 1 FROM mf.manifest_file f1
@@ -2276,6 +2353,22 @@ run_turbo_pipeline() {
         _t3 C2_end
         TURBO_RC=${MERGE_RC:-0}
     else
+        # The part path needs EVERY chunk of a file (_turbo_build_part). The catalog gate
+        # already skips nothing when the part path is foreseeable (FM_TURBO_NO_CATMERGE,
+        # catalog without owner map); a File_Name collision that only shows after the
+        # dispatch is the remaining case. Stop before the master is touched instead of
+        # failing every affected file with an unexplained error on every retry.
+        local _pp_skipped
+        _pp_skipped=$(duckdb_cli -readonly "$CHUNKMAP_DB" -noheader -list -c "SELECT COUNT(*) FROM chunkmap WHERE status='skipped_unchanged';" 2>/dev/null)
+        [[ "$_pp_skipped" =~ ^[0-9]+$ ]] || _pp_skipped=0
+        if [ "$_pp_skipped" -gt 0 ]; then
+            { echo "✗ Phase C abort: the part-path merge cannot use the $_pp_skipped catalog chunk(s) that --changed-only skipped as unchanged."
+              echo "  Cause: the catalog-granular merge is not applicable (File_Name collision between XML files of the batch)."
+              echo "  Remedy: run the import once with --force-rebuild (re-parses every catalog)."
+            } | log_error_section "Phase C part path with skipped catalogs ($_pp_skipped)"
+            echo "  ✗ Phase C aborted: part-path merge with skipped catalog chunks — run once with --force-rebuild. Details in the error log." >&2
+            TURBO_RC=10; return 10
+        fi
         # ---- Phase C, stage 1: per file chunk DBs → part_<idx>.duckdb + rc sidecar ----
         # Skipped files build NO part_<idx> → merge_part_dbs leaves their master rows
         # untouched (rc 0, no part). Changed files: DELETE-by-File + INSERT.

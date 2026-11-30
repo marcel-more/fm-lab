@@ -40,7 +40,7 @@ Per-chunk counters: how many source records each catalog parsed and where UUID c
 | `Chunk_Seq` | `BIGINT` | source chunk; `-1` = recorded at the merge point |
 | `Source_Records` | `BIGINT` | parsed source records of this chunk |
 
-The import report reads these counters against the stored catalog rows in both directions. `v_check_absorbed_dups` reports records the per-file upsert absorbed (the source has duplicate UUIDs). `v_check_census_integrity` reports a catalog that holds more rows than the census counted, or one without any census row — the census was lost after extraction, so the absorption figures and the healing mapping of that file are not reliable; re-import the file.
+The import report reads these counters against the stored catalog rows in both directions. `v_check_absorbed_dups` reports records the per-file upsert absorbed (the source has duplicate UUIDs). `v_check_census_integrity` reports a catalog that holds more rows than the census counted, or one without any census row — the census was lost after extraction, so the absorption figures and the healing mapping of that file are not reliable. The import then drops the file's entries from the incremental-import manifest, so the next import re-parses the file completely (schema 1.48.0; before, a plain re-import could skip the same catalogs again).
 
 ### DuplicateAbsorptionDetails
 

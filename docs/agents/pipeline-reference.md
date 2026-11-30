@@ -108,6 +108,24 @@ purged too. Under the catalog gate of `--changed-only` an unchanged catalog chun
 changed file keeps its rows (the scope is per owner catalog: files whose owner-catalog
 chunk was skipped are excluded).
 
+**Incremental merge — per file (converter 2.56.0):** every scope decision is made per
+XML file, never per run. Multi-fed tables (`ScriptTriggers`, `DuplicateAbsorptions`,
+`DuplicateAbsorptionDetails`, `CatalogChangeMeta` — fed by `main` and by heavy chunks)
+are deleted per file only for the provenance classes (`Owner_Type` / `Catalog`) of the
+catalogs THAT file re-parsed; a skipped `LayoutCatalog` keeps its triggers, census row
+and stamp even when another file of the batch re-parsed its own. The owner-scope skip
+test compares whole `<file>\t<catalog>` entries (no prefix/suffix matches between file
+names). The catalog gate skips a catalog only when the file's manifest row carries the
+current converter and schema version, and not at all when Phase C will take the part
+path (`FM_TURBO_NO_CATMERGE`, catalog without owner map); a part-path run that still
+meets skipped chunks (File_Name collision seen only after the dispatch) stops with
+`TURBO_RC=10` before the master is touched. P6 *Duplicate census incomplete* drops the
+manifest rows (file + per-catalog) of the affected files, so the next import re-parses
+them completely. The merge is file-atomic: a file whose per-file rc is not 0 (a
+chunk failed, OOM without `--auto`) contributes no chunk at all and keeps its previous
+catalog completely; it gets no manifest update, so the next import re-parses what
+changed.
+
 ## Analysis views (static code analysis)
 
 After P6, a separate **batch-wide, table-only** phase runs `ingestion/sql/create_analysis_views.sql`

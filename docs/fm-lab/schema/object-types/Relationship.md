@@ -37,7 +37,7 @@ Every side-level property lands in a `Left_*` or `Right_*` column of the same pr
 | `@value` | `Left_Sort_Enabled` / `Right_Sort_Enabled` | `NULL` when the side has no sort specification |
 | `@maintain` | — | **Not extracted** |
 | `<Sort>/@type` | — | Sort direction (`Ascending`, …; `Custom` = by value list) — **not extracted** as such, see below |
-| `<PrimaryField><FieldReference>` (per `<Sort>`) | `Left_Sort_Fields` (comma-separated names) + `Left_Sort_Field_UUIDs` / `_Field_IDs` / `_Field_TO_UUIDs` arrays (resp. `Right_*`) | → `sort_field` links (subrole `left` / `right`) |
+| `<PrimaryField><FieldReference>` (per `<Sort>`) | `Left_Sort_Fields` (comma-separated names) + `Left_Sort_Field_UUIDs` / `_Field_IDs` / `_Field_TO_UUIDs` arrays (resp. `Right_*`), position-aligned; one entry per sort field with a field id. The field id is authoritative: FileMaker leaves the field UUID of external sort fields empty in some exports, the UUID array then holds `NULL` at that position | → `sort_field` links (subrole `left` / `right`), resolved via table occurrence + field id |
 | `<ValueListReference>` (inside a `Custom` sort) | `Left_Sort_ValueList_UUIDs` / `Right_Sort_ValueList_UUIDs` | → `sorts_by_valuelist` links (subrole `left` / `right`) |
 
 ### Join predicates (`<JoinPredicateList>`)

@@ -5,8 +5,10 @@ unkeyed AS MATERIALIZED (
     SELECT
         'deeply-nested-loop' AS rule_id, 'warning' AS severity,
         File_Name AS file_name, any_value(Script_UUID) AS nav_uuid, any_value(Script_Name) AS script_name,
-        arg_max(Step_Index, loop_depth_before) + 1 AS step_no,
-        arg_max(Step_UUID, loop_depth_before) AS step_uuid,
+        -- The first step at the deepest level: several steps reach it, and
+        -- arg_max on the depth alone picks any of them (row_key would move).
+        arg_max(Step_Index, [loop_depth_before, -Step_Index]) + 1 AS step_no,
+        arg_max(Step_UUID, [loop_depth_before, -Step_Index]) AS step_uuid,
         MAX(loop_depth_before) AS max_loop_depth,
         'Max loop nesting depth ' || MAX(loop_depth_before) AS message
     FROM v_script_block_tree

@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Modificati insieme",
-    "description": "Quali moduli vengono modificati insieme in una sessione di lavoro: l’accoppiamento tra e all’interno dei moduli della partizione in cluster e le sessioni di lavoro che attraversano i confini dei moduli."
+    "description": "Quali moduli vengono modificati insieme in una sessione di lavoro: quanta parte del lavoro resta all’interno di un modulo della partizione in cluster e le sessioni di lavoro che attraversano i confini dei moduli."
   },
   "layout": {
     "cochange_no_meta.props.title": "Nessun timbro di modifica",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Stesso modulo (%)",
     "cochange_kpistrip.props.items[3].label": "Per caso (%)",
     "cochange_kpistrip.props.items[4].label": "Sessioni grandi",
-    "cochange_coupling.props.title": "Accoppiamento dei moduli",
-    "cochange_coupling.props.subtitle": "Coppie di oggetti ponderate dalle sessioni di lavoro: ogni oggetto distribuisce il peso 1 sugli altri oggetti della sua sessione, così le sessioni grandi non dominano.",
-    "cochange_coupling_chips.props.options[0].label": "Tra moduli",
-    "cochange_coupling_chips.props.options[1].label": "All’interno di un modulo",
-    "cochange_between_table.props.searchPlaceholder": "Cerca modulo",
-    "cochange_between_table.props.columns[0].label": "Modulo",
-    "cochange_between_table.props.columns[1].label": "Modulo",
-    "cochange_between_table.props.columns[2].label": "Peso",
-    "cochange_between_table.props.columns[3].label": "Coppie",
-    "cochange_between_table.props.columns[4].label": "Sessioni",
-    "cochange_between_table.props.empty.message": "Nessuna sessione di lavoro in questo periodo ha toccato due moduli.",
-    "cochange_within_table.props.searchPlaceholder": "Cerca modulo",
-    "cochange_within_table.props.columns[0].label": "Modulo",
-    "cochange_within_table.props.columns[1].label": "Peso",
-    "cochange_within_table.props.columns[2].label": "Coppie",
-    "cochange_within_table.props.columns[3].label": "Sessioni",
-    "cochange_within_table.props.empty.message": "Nessuna sessione di lavoro in questo periodo ha modificato due oggetti dello stesso modulo.",
     "cochange_sessions.props.title": "Sessioni tra moduli",
     "cochange_sessions.props.subtitle": "Sessioni di lavoro che hanno toccato due o più moduli: aprine una per elencarne le modifiche.",
     "cochange_sessions_table.props.columns[0].label": "Inizio",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Nota",
     "cochange_sessions_table.props.empty.message": "Nessuna sessione di lavoro in questo periodo ha attraversato il confine di un modulo.",
     "cochange_basis.props.title": "Base dei dati",
-    "cochange_basis_md.props.content": "Una **sessione di lavoro** raggruppa le modifiche individuali di una persona con pause di al massimo 30 minuti, come nella dashboard *Modifiche recenti*, senza eventi di massa né autori tecnici. I **moduli** sono le comunità della partizione in cluster, denominate da `fm-graph-cluster`; il {{module_coverage_pct}} % degli oggetti delle sessioni appartiene a uno di essi. Gli altri sono nodi isolati del grafo degli oggetti: contano nella dimensione della sessione, ma le loro coppie restano fuori dall’accoppiamento. **Stesso modulo** è la quota ponderata delle coppie all’interno di un modulo; **per caso** è la quota che raggiungerebbe una coppia di oggetti casuale (Σ p² sulle dimensioni dei moduli). Le sessioni con più di 50 oggetti sono contrassegnate come grandi."
+    "cochange_basis_md.props.content": "Una **sessione di lavoro** raggruppa le modifiche individuali di una persona con pause di al massimo 30 minuti, come nella dashboard *Modifiche recenti*, senza eventi di massa né autori tecnici. I **moduli** sono le comunità della partizione in cluster, denominate da `fm-graph-cluster`; il {{module_coverage_pct}} % degli oggetti delle sessioni appartiene a uno di essi. Gli altri sono nodi isolati del grafo degli oggetti: contano nella dimensione della sessione, ma le loro coppie restano fuori dalle quote. **Stesso modulo** è la quota ponderata delle coppie all’interno di un modulo; **per caso** è la quota che raggiungerebbe una coppia di oggetti casuale (Σ p² sulle dimensioni dei moduli). Le sessioni con più di 50 oggetti sono contrassegnate come grandi."
   }
 }

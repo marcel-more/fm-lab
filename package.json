@@ -1,6 +1,6 @@
 {
   "name": "fm-lab",
-  "version": "0.9.20",
+  "version": "0.9.21",
   "description": "FM-Lab - Open Source framework for agentic FileMaker development",
   "private": true,
   "workspaces": [

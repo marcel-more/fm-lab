@@ -195,7 +195,8 @@ GROUP BY ALL ORDER BY Entries DESC;
   `sink` rows are counters (display, sort, export, relationship, value list).
 
 **Where does an import take its data from?** (`ImportStepSources`, one row per
-*Import Records* step; target fields stay `imports_to_field` rows)
+*Import Records* step; target fields stay `imports_to_field` rows — only the fields the
+import writes; match fields of an update import are `finds_in_field`, *Don't Import* rows have no edge)
 ```sql
 SELECT i.File_Name, sc.Script_Name, i.Step_Index + 1 AS Step_No, i.Source_Kind,
        coalesce(i.Source_File, i.Source_Location, i.Source_Formula) AS Source,

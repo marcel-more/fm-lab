@@ -2309,6 +2309,7 @@
     "dashboards/_generic/locales/sv.json": "25aedbfd03ecdefd6f4466d73774146ffd434997",
     "dashboards/_generic/locales/zh-Hans.json": "efba917c1fa1ded4e1ef39bf850502fdc42e77cd",
     "dashboards/_generic/manifest.json": "3667e05729044dff17fa5ab0a108b7becceec0a4",
+    "dashboards/changelog/cochange/data/module_pairs.sql": "48e431237655635e84f0224ca2e45c307d17ede8",
     "dashboards/custom_queries/layout.json": "05fa2f9e3f66ebf67db16d1bbe791990f3e8ed36",
     "dashboards/custom_queries/locales/de.json": "d372ea826ac3a13133adf85a0b1af7c4d0b71873",
     "dashboards/custom_queries/locales/es.json": "4846c96eae87369116ffa8071e58d30eabe855af",

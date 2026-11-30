@@ -399,6 +399,82 @@ async function countObjects(ctx, options) {
 }
 
 /**
+ * XMLStepReferences, je Feld-Referenz um die Rolle des Katalogs ergänzt
+ * (Spalte Catalog_Field_Role). Die Rolle vergibt der Konverter (P4 Block 16
+ * über ScriptStepRoleMap + StepFieldParamRoles), v_script_step_links hält sie
+ * je Schritt. Die Referenzlisten lesen sie dort, statt sie nachzubauen — nur so
+ * stimmen Rollen je Parameter (Abgleichfeld eines Imports, Quelle und Ziel der
+ * KI- und PDF-Schritte) und lokalisierte Exporte. Steht ein Feld mit zwei
+ * Rollen zweimal im Schritt, paart die laufende Nummer je Feld die Zeilen mit
+ * den Rollen. `stepFilter` grenzt XMLStepReferences (Alias x) ein; die Rollen
+ * werden nur für diese Schritte aggregiert.
+ */
+function stepRefsWithRoleSql(stepFilter) {
+  return `(
+    WITH x AS (
+      SELECT x.*,
+             row_number() OVER (PARTITION BY x.Step_UUID, x.File_Name, x.Ref_Type, x.Ref_UUID
+                                ORDER BY x.Ref_ID) AS Role_Occ
+      FROM XMLStepReferences x
+      WHERE ${stepFilter}
+    ),
+    r AS (
+      SELECT Step_UUID, File_Name, Target_UUID,
+             list_sort(list_distinct(list(Link_Role))) AS roles
+      FROM v_script_step_links
+      WHERE Via = 'parameter' AND Target_Type = 'Field'
+        AND Step_UUID IN (SELECT Step_UUID FROM x)
+      GROUP BY Step_UUID, File_Name, Target_UUID
+    )
+    SELECT x.*, r.roles[LEAST(x.Role_Occ, len(r.roles))] AS Catalog_Field_Role
+    FROM x
+    LEFT JOIN r
+           ON x.Ref_Type = 'field'
+          AND r.Step_UUID = x.Step_UUID AND r.File_Name = x.File_Name
+          AND r.Target_UUID = x.Ref_UUID
+  )`;
+}
+
+/**
+ * Link-Rolle einer Schritt-Referenz (Alias xsr aus stepRefsWithRoleSql). Felder
+ * nehmen die Rolle des Katalogs; der CASE nach englischem Step_Name ist nur der
+ * Rückfall für Kataloge vor Schema 1.41.0, in denen v_script_step_links ein
+ * leerer Stub ist.
+ */
+const STEP_REF_ROLE = `CASE
+    WHEN xsr.Ref_Type = 'tableOccurrence' THEN 'navigates_to_to'
+    WHEN xsr.Ref_Type = 'layout' THEN 'navigates_to_layout'
+    WHEN xsr.Ref_Type = 'script' THEN 'calls_script'
+    WHEN xsr.Ref_Type = 'field' THEN COALESCE(xsr.Catalog_Field_Role, CASE xsr.Step_Name
+      WHEN 'Set Field' THEN 'sets_field'
+      WHEN 'Replace Field Contents' THEN 'sets_field'
+      WHEN 'Insert Calculated Result' THEN 'sets_field'
+      WHEN 'Insert Text' THEN 'sets_field'
+      WHEN 'Insert File' THEN 'sets_field'
+      WHEN 'Insert from URL' THEN 'sets_field'
+      WHEN 'Paste' THEN 'sets_field'
+      WHEN 'Clear' THEN 'sets_field'
+      WHEN 'Set Selection' THEN 'sets_field'
+      WHEN 'Set Next Serial Value' THEN 'sets_field'
+      WHEN 'Relookup Field Contents' THEN 'sets_field'
+      WHEN 'Copy' THEN 'reads_field'
+      WHEN 'Export Field Contents' THEN 'reads_field'
+      WHEN 'Go to Field' THEN 'navigates_to_field'
+      WHEN 'Go to Related Record' THEN 'navigates_to_field'
+      WHEN 'Perform Find' THEN 'finds_in_field'
+      WHEN 'Constrain Found Set' THEN 'finds_in_field'
+      WHEN 'Extend Found Set' THEN 'finds_in_field'
+      WHEN 'Enter Find Mode' THEN 'finds_in_field'
+      WHEN 'Sort Records' THEN 'sorts_by_field'
+      WHEN 'Import Records' THEN 'imports_to_field'
+      WHEN 'Export Records' THEN 'exports_from_field'
+      WHEN 'Show Custom Dialog' THEN 'inputs_to_field'
+      ELSE 'references_field'
+    END)
+    ELSE xsr.Ref_Type
+  END`;
+
+/**
  * COALESCE-Ausdruck für den vollständigen Step_Text einer ScriptStep-Reihe.
  * Wird sowohl in SELECT (Anzeige) als auch in WHERE (Volltextsuche) verwendet.
  * Quellen-Priorität: DDR_ScriptSteps.Step_Text → Comment aus Parameters_XML
@@ -1702,8 +1778,8 @@ async function getPseudoTypeReferences(ctx, uuid, objType, direction, link_type,
     // Felder, allgemein auch TO/Layout/Script-Bezüge anderer Step-Typen.
     // REINER LESEPFAD: ObjectLinks/Graph werden NICHT angefasst, das Hoisting
     // bleibt erhalten (kein ScriptStepType→Field-Mega-Hub im Where-used/Cluster).
-    // Rollen-Mapping spiegelt STEP_REF_ROLE (getReferences) / Block 16 in
-    // convert_xml_04_catalog.sql. Call_Count = Anzahl Steps dieses Typs, die das
+    // Rolle über STEP_REF_ROLE (Feldrollen aus dem Katalog, stepRefsWithRoleSql).
+    // Call_Count = Anzahl Steps dieses Typs, die das
     // Ziel referenzieren. Origin_Hit = Ziel wird im Herkunfts-Script getroffen.
     const targetSql = `
       SELECT
@@ -1732,52 +1808,21 @@ async function getPseudoTypeReferences(ctx, uuid, objType, direction, link_type,
             ELSE xsr.Ref_Type END) as Object_Type,
           COALESCE(tc.Object_Name, xsr.Ref_Name) as Object_Name,
           COALESCE(tc.File_Name, xsr.File_Name) as File_Name,
-          CASE
-            WHEN xsr.Ref_Type = 'tableOccurrence' THEN 'navigates_to_to'
-            WHEN xsr.Ref_Type = 'layout' THEN 'navigates_to_layout'
-            WHEN xsr.Ref_Type = 'script' THEN 'calls_script'
-            WHEN xsr.Ref_Type = 'field' THEN CASE xsr.Step_Name
-              WHEN 'Set Field' THEN 'sets_field'
-              WHEN 'Replace Field Contents' THEN 'sets_field'
-              WHEN 'Insert Calculated Result' THEN 'sets_field'
-              WHEN 'Insert Text' THEN 'sets_field'
-              WHEN 'Insert File' THEN 'sets_field'
-              WHEN 'Insert from URL' THEN 'sets_field'
-              WHEN 'Paste' THEN 'sets_field'
-              WHEN 'Clear' THEN 'sets_field'
-              WHEN 'Set Selection' THEN 'sets_field'
-              WHEN 'Set Next Serial Value' THEN 'sets_field'
-              WHEN 'Relookup Field Contents' THEN 'sets_field'
-              WHEN 'Copy' THEN 'reads_field'
-              WHEN 'Export Field Contents' THEN 'reads_field'
-              WHEN 'Go to Field' THEN 'navigates_to_field'
-              WHEN 'Go to Related Record' THEN 'navigates_to_field'
-              WHEN 'Perform Find' THEN 'finds_in_field'
-              WHEN 'Constrain Found Set' THEN 'finds_in_field'
-              WHEN 'Extend Found Set' THEN 'finds_in_field'
-              WHEN 'Enter Find Mode' THEN 'finds_in_field'
-              WHEN 'Sort Records' THEN 'sorts_by_field'
-              WHEN 'Import Records' THEN 'imports_to_field'
-              WHEN 'Export Records' THEN 'exports_from_field'
-              WHEN 'Show Custom Dialog' THEN 'inputs_to_field'
-              ELSE 'references_field'
-            END
-            ELSE xsr.Ref_Type
-          END as Link_Role,
+          ${STEP_REF_ROLE} as Link_Role,
           (xsr.File_Name <> COALESCE(tc.File_Name, xsr.File_Name)) as Is_Cross_File,
           (tc.Object_UUID IS NOT NULL) as navigable,
           COALESCE(xsr.Script_UUID = ?, FALSE) as is_origin
-        FROM XMLStepReferences xsr
+        FROM ${stepRefsWithRoleSql(`x.Ref_UUID IS NOT NULL
+            AND x.Step_Name IN (SELECT Object_Name FROM ObjectCatalog WHERE Object_UUID = ?)`)} xsr
         JOIN ObjectCatalog oc ON oc.Object_UUID = ?
         LEFT JOIN ObjectCatalog tc ON tc.Object_UUID = xsr.Ref_UUID
         WHERE xsr.Step_Name = oc.Object_Name
-          AND xsr.Ref_UUID IS NOT NULL
       )
       GROUP BY uuid, Object_Type, Object_Name, File_Name, Link_Role
       ORDER BY Origin_Hit DESC, Call_Count DESC, Object_Name ASC
       ${limit > 0 ? 'LIMIT ?' : ''}
     `;
-    const targetParams = limit > 0 ? [origin, uuid, limit] : [origin, uuid];
+    const targetParams = limit > 0 ? [origin, uuid, uuid, limit] : [origin, uuid, uuid];
 
     // ── (C) Ziel-Variablen (child) eines Step-Typs ───────────────────────────
     // Steps, die ihr Ergebnis in eine Variable schreiben (Set Variable, Insert
@@ -2210,39 +2255,7 @@ async function getReferences(ctx, refOptions) {
     // Variablen (Ref_UUID NULL) bleiben vorerst außen vor (Phase 2 — Auflösung
     // per Name statt UUID). `navigable` markiert datei-extern nicht auflösbare
     // Ziele, die das Frontend als nicht-klickbaren Text rendert statt sie zu
-    // verschlucken. Feld-Rollen spiegeln convert_xml_04_catalog.sql Block 16.
-    const STEP_REF_ROLE = `CASE
-        WHEN xsr.Ref_Type = 'tableOccurrence' THEN 'navigates_to_to'
-        WHEN xsr.Ref_Type = 'layout' THEN 'navigates_to_layout'
-        WHEN xsr.Ref_Type = 'script' THEN 'calls_script'
-        WHEN xsr.Ref_Type = 'field' THEN CASE xsr.Step_Name
-          WHEN 'Set Field' THEN 'sets_field'
-          WHEN 'Replace Field Contents' THEN 'sets_field'
-          WHEN 'Insert Calculated Result' THEN 'sets_field'
-          WHEN 'Insert Text' THEN 'sets_field'
-          WHEN 'Insert File' THEN 'sets_field'
-          WHEN 'Insert from URL' THEN 'sets_field'
-          WHEN 'Paste' THEN 'sets_field'
-          WHEN 'Clear' THEN 'sets_field'
-          WHEN 'Set Selection' THEN 'sets_field'
-          WHEN 'Set Next Serial Value' THEN 'sets_field'
-          WHEN 'Relookup Field Contents' THEN 'sets_field'
-          WHEN 'Copy' THEN 'reads_field'
-          WHEN 'Export Field Contents' THEN 'reads_field'
-          WHEN 'Go to Field' THEN 'navigates_to_field'
-          WHEN 'Go to Related Record' THEN 'navigates_to_field'
-          WHEN 'Perform Find' THEN 'finds_in_field'
-          WHEN 'Constrain Found Set' THEN 'finds_in_field'
-          WHEN 'Extend Found Set' THEN 'finds_in_field'
-          WHEN 'Enter Find Mode' THEN 'finds_in_field'
-          WHEN 'Sort Records' THEN 'sorts_by_field'
-          WHEN 'Import Records' THEN 'imports_to_field'
-          WHEN 'Export Records' THEN 'exports_from_field'
-          WHEN 'Show Custom Dialog' THEN 'inputs_to_field'
-          ELSE 'references_field'
-        END
-        ELSE xsr.Ref_Type
-      END`;
+    // verschlucken. Feld-Rollen aus dem Katalog (STEP_REF_ROLE, stepRefsWithRoleSql).
     // Anzeige-Typ auch für nicht-auflösbare Ziele (oc.* NULL) aus Ref_Type ableiten.
     const STEP_REF_TYPE = `COALESCE(oc.Object_Type, CASE xsr.Ref_Type
         WHEN 'tableOccurrence' THEN 'TableOccurrence'
@@ -2264,9 +2277,8 @@ async function getReferences(ctx, refOptions) {
         NULL as Container_UUID, NULL as Container_Type, NULL as Container_Name, NULL as Container_File,
         NULL as Trigger_UUID,
         (oc.Object_UUID IS NOT NULL) as navigable
-      FROM XMLStepReferences xsr
+      FROM ${stepRefsWithRoleSql('x.Step_UUID = ? AND x.Ref_UUID IS NOT NULL')} xsr
       LEFT JOIN ObjectCatalog oc ON xsr.Ref_UUID = oc.Object_UUID
-      WHERE xsr.Step_UUID = ? AND xsr.Ref_UUID IS NOT NULL
     `;
     // Spaltenform passend zum direction='child'-Zweig (Target_*).
     const STEP_REFS_CHILD = `
@@ -2282,9 +2294,8 @@ async function getReferences(ctx, refOptions) {
         NULL as Container_UUID, NULL as Container_Type, NULL as Container_Name, NULL as Container_File,
         NULL as Trigger_UUID,
         (oc.Object_UUID IS NOT NULL) as navigable
-      FROM XMLStepReferences xsr
+      FROM ${stepRefsWithRoleSql('x.Step_UUID = ? AND x.Ref_UUID IS NOT NULL')} xsr
       LEFT JOIN ObjectCatalog oc ON xsr.Ref_UUID = oc.Object_UUID
-      WHERE xsr.Step_UUID = ? AND xsr.Ref_UUID IS NOT NULL
     `;
 
     // ── Anzeige-Konsolidierung der Trigger-Doppelrepräsentation ───────────
@@ -2753,4 +2764,7 @@ module.exports = {
   TO_USAGE_ROLE,
   // Calculation-Detailansicht (object.controller getCalc) + Unit-Tests.
   DISPLAY_CALC_VARIABLES_SQL,
+  // Für Unit-Tests exportiert — Konsumenten nutzen getReferences.
+  stepRefsWithRoleSql,
+  STEP_REF_ROLE,
 };

@@ -105,9 +105,9 @@ Since schema 1.22.0 the calculation-carried usage edges are **slot-precise**: re
 | `reads_field` | [Script](Script.md) / Field / [CustomFunction](CustomFunction.md) / [LayoutObject](LayoutObject.md) / [PrivilegeSet](PrivilegeSet.md) | usage | A step or calculation reads the field |
 | `references_field` | [Script](Script.md) / [LayoutObject](LayoutObject.md) | usage | Fallback role for field references of uncurated step types |
 | `inputs_to_field` | [Script](Script.md) | usage | Insert-class steps target the field |
-| `imports_to_field` | [Script](Script.md) | usage | Import-class steps write the field |
+| `imports_to_field` | [Script](Script.md) | usage | Import-class steps write the field (*Import* mapping only; with *Add remaining data as new records* also the match field) |
 | `exports_from_field` | [Script](Script.md) | usage | Export-class steps read the field |
-| `finds_in_field` | [Script](Script.md) | usage | Find-class steps constrain on the field |
+| `finds_in_field` | [Script](Script.md) | usage | Find-class steps constrain on the field; also the match field of an update import |
 | `navigates_to_field` | [Script](Script.md) / [LayoutObject](LayoutObject.md) | usage | Go-to-Field-class steps target the field |
 | `sorts_by_field` | [Script](Script.md) / [LayoutObject](LayoutObject.md) | usage | Sort Records / portal sort / button-embedded sort |
 | `displays_field` | [LayoutObject](LayoutObject.md) / [Layout](Layout.md) | usage | Field control or merge field displays the field |

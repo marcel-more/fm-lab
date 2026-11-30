@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "共同更改",
-    "description": "哪些模块在同一个工作会话中被共同更改：聚类划分中模块之间和模块内部的耦合，以及跨越模块边界的工作会话。"
+    "description": "哪些模块在同一个工作会话中被共同更改：工作中有多少停留在聚类划分的同一个模块内，以及跨越模块边界的工作会话。"
   },
   "layout": {
     "cochange_no_meta.props.title": "没有更改戳",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "同一模块 (%)",
     "cochange_kpistrip.props.items[3].label": "随机 (%)",
     "cochange_kpistrip.props.items[4].label": "大型会话",
-    "cochange_coupling.props.title": "模块耦合",
-    "cochange_coupling.props.subtitle": "来自工作会话的加权对象对：每个对象把权重 1 分配给同一会话中的其他对象，因此大型会话不会占主导。",
-    "cochange_coupling_chips.props.options[0].label": "模块之间",
-    "cochange_coupling_chips.props.options[1].label": "模块内部",
-    "cochange_between_table.props.searchPlaceholder": "搜索模块",
-    "cochange_between_table.props.columns[0].label": "模块",
-    "cochange_between_table.props.columns[1].label": "模块",
-    "cochange_between_table.props.columns[2].label": "权重",
-    "cochange_between_table.props.columns[3].label": "对数",
-    "cochange_between_table.props.columns[4].label": "会话",
-    "cochange_between_table.props.empty.message": "此期间没有涉及两个模块的工作会话。",
-    "cochange_within_table.props.searchPlaceholder": "搜索模块",
-    "cochange_within_table.props.columns[0].label": "模块",
-    "cochange_within_table.props.columns[1].label": "权重",
-    "cochange_within_table.props.columns[2].label": "对数",
-    "cochange_within_table.props.columns[3].label": "会话",
-    "cochange_within_table.props.empty.message": "此期间没有更改同一模块中两个对象的工作会话。",
     "cochange_sessions.props.title": "跨模块会话",
     "cochange_sessions.props.subtitle": "涉及两个或更多模块的工作会话——打开一个即可列出其更改。",
     "cochange_sessions_table.props.columns[0].label": "开始",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "备注",
     "cochange_sessions_table.props.empty.message": "此期间没有跨越模块边界的工作会话。",
     "cochange_basis.props.title": "数据基础",
-    "cochange_basis_md.props.content": "**工作会话** 与仪表板 *最近更改* 一样，把同一个人间隔不超过 30 分钟的单独更改归为一组（不含批量事件和技术作者）。**模块** 是聚类划分中的社区，由 `fm-graph-cluster` 命名；会话对象中有 {{module_coverage_pct}} % 属于某个模块。其余为对象图中的孤立节点：它们计入会话大小，但其对象对不计入耦合。**同一模块** 是模块内部对象对的加权占比；**随机** 是随机对象对可达到的占比（按模块大小计算的 Σ p²）。超过 50 个对象的会话被标记为大型。"
+    "cochange_basis_md.props.content": "**工作会话** 与仪表板 *最近更改* 一样，把同一个人间隔不超过 30 分钟的单独更改归为一组（不含批量事件和技术作者）。**模块** 是聚类划分中的社区，由 `fm-graph-cluster` 命名；会话对象中有 {{module_coverage_pct}} % 属于某个模块。其余为对象图中的孤立节点：它们计入会话大小，但其对象对不计入占比。**同一模块** 是模块内部对象对的加权占比；**随机** 是随机对象对可达到的占比（按模块大小计算的 Σ p²）。超过 50 个对象的会话被标记为大型。"
   }
 }

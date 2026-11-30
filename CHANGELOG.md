@@ -10,6 +10,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 
 ---
 
+## [0.9.21] — 2026-11-30
+
+<!-- components:auto --> *Components: schema 1.48.0 · xml-import 5.6.0 (converter 2.56.0) · fm-spec 2.10.0 · plugin-spec 1.3.0*
+
+A bugfix release for the import: incremental imports of several files no longer lose script triggers, relationship sort fields stay stable across exports, Import Records links only the fields it really imports, and the command-line import runs again.
+
+- **Upgrading**
+  - **Update** — `bash tools/fmlab.sh update`, then restart: Docker `bash tools/fmlab.sh up`; VS Code Dev Container: reopen the container (no rebuild needed); native `bash tools/init.sh`
+  - **Re-import your solutions** — the first import after the update is a full rebuild (new catalog schema), clustering is rebuilt with it. The rebuild restores script triggers, duplicate-census rows and relationship sort fields that earlier imports lost. For a single-file import, run a batch import first
+- **Fixes**
+  - **Incremental import of several files** — when one file of an import re-read its layouts and another file kept its unchanged layouts, the second file lost its layout and layout-object script triggers, its duplicate census and the change stamp of its layout catalog; the only sign was the post-check warning *Duplicate census incomplete*, and re-importing the file did not help. Every file now keeps exactly what it did not re-read. Also corrected:
+    - a file whose name ends with another file's name (`Settings` and `PIM Settings`) is no longer treated as unchanged because of the other file
+    - after a converter update, an incremental import re-reads every catalog once instead of only the changed ones
+    - an incomplete duplicate census found by the post-check makes the next import re-read the affected files completely
+    - a file that fails during the import (for example out of memory) keeps its previous catalog completely instead of being partly replaced
+  - **Relationship sort fields** — FileMaker leaves the UUID of some sort-field references empty, mostly for fields of external table occurrences. Such sort fields dropped out of the relationship and lost their `sort_field` link, permanently or switching from one export to the next; in a large solution about one in ten sorted relationships was affected. Sort fields are now read from the field id and stay stable across exports
+  - **Import Records field mapping** — the field mapping is read row by row: fields set to *Don't import* no longer count as imported or used, the match field of an update import is linked as searched (`finds_in_field`), with *Add remaining data as new records* also as imported. **Changed:** fewer `imports_to_field` links — check own queries that count them
+  - **Field roles of script step references** — the references of a script step and of a step type take the field role from the catalog: the match field of an import and the source and target fields of AI and PDF steps get their own role, and exports in other languages than English show the right roles
+  - **Command-line import** — in 0.9.20 the import engine `ingestion/convert_fm_xml.sh` shipped without its executable bit: `tools/convert_fm_xml.sh` (cron jobs, FileMaker Server schedules, the Docker service `ingestion`) and the import step of `bash tools/init.sh` stopped with *Permission denied* (exit 126). The engine is executable again, and the wrappers `tools/convert_fm_xml.sh` and `tools/gen_streamify_sql.sh` now run it through `bash`, independent of the file mode
+
+---
+
 ## [0.9.20] — 2026-11-22
 
 <!-- components:auto --> *Components: schema 1.46.0 · xml-import 5.5.0 (converter 2.54.0) · fm-spec 2.10.0 · plugin-spec 1.3.0*
@@ -1108,7 +1130,8 @@ Initial release: XML conversion pipeline, core database structure, and first AI 
 <!-- Link references. compare-ranges span adjacent tagged releases; documentation-only
      versions that were never tagged (e.g. 0.8.7, 0.8.1, 0.8.0, 0.7.5–0.7.7, …) are
      intentionally left unlinked and render as plain text. Add a line here per new tag. -->
-[Unreleased]: https://github.com/marcel-more/fm-lab/compare/v0.9.20...HEAD
+[Unreleased]: https://github.com/marcel-more/fm-lab/compare/v0.9.21...HEAD
+[0.9.21]: https://github.com/marcel-more/fm-lab/compare/v0.9.20...v0.9.21
 [0.9.20]: https://github.com/marcel-more/fm-lab/compare/v0.9.19...v0.9.20
 [0.9.19]: https://github.com/marcel-more/fm-lab/compare/v0.9.18...v0.9.19
 [0.9.18]: https://github.com/marcel-more/fm-lab/compare/v0.9.17...v0.9.18

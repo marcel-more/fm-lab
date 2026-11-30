@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Modificados juntos",
-    "description": "Qué módulos se modifican juntos en una sesión de trabajo: el acoplamiento entre y dentro de los módulos de la partición de clústeres y las sesiones de trabajo que cruzan los límites de módulo."
+    "description": "Qué módulos se modifican juntos en una sesión de trabajo: cuánto del trabajo queda dentro de un módulo de la partición de clústeres y las sesiones de trabajo que cruzan los límites de módulo."
   },
   "layout": {
     "cochange_no_meta.props.title": "Sin marcas de cambio",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Mismo módulo (%)",
     "cochange_kpistrip.props.items[3].label": "Por azar (%)",
     "cochange_kpistrip.props.items[4].label": "Sesiones grandes",
-    "cochange_coupling.props.title": "Acoplamiento de módulos",
-    "cochange_coupling.props.subtitle": "Pares de objetos ponderados de las sesiones de trabajo: cada objeto reparte el peso 1 entre los demás objetos de su sesión, de modo que las sesiones grandes no dominan.",
-    "cochange_coupling_chips.props.options[0].label": "Entre módulos",
-    "cochange_coupling_chips.props.options[1].label": "Dentro de un módulo",
-    "cochange_between_table.props.searchPlaceholder": "Buscar módulo",
-    "cochange_between_table.props.columns[0].label": "Módulo",
-    "cochange_between_table.props.columns[1].label": "Módulo",
-    "cochange_between_table.props.columns[2].label": "Peso",
-    "cochange_between_table.props.columns[3].label": "Pares",
-    "cochange_between_table.props.columns[4].label": "Sesiones",
-    "cochange_between_table.props.empty.message": "Ninguna sesión de trabajo de este periodo tocó dos módulos.",
-    "cochange_within_table.props.searchPlaceholder": "Buscar módulo",
-    "cochange_within_table.props.columns[0].label": "Módulo",
-    "cochange_within_table.props.columns[1].label": "Peso",
-    "cochange_within_table.props.columns[2].label": "Pares",
-    "cochange_within_table.props.columns[3].label": "Sesiones",
-    "cochange_within_table.props.empty.message": "Ninguna sesión de trabajo de este periodo modificó dos objetos de un mismo módulo.",
     "cochange_sessions.props.title": "Sesiones entre módulos",
     "cochange_sessions.props.subtitle": "Sesiones de trabajo que tocaron dos o más módulos: abre una para ver sus cambios.",
     "cochange_sessions_table.props.columns[0].label": "Inicio",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Nota",
     "cochange_sessions_table.props.empty.message": "Ninguna sesión de trabajo de este periodo cruzó un límite de módulo.",
     "cochange_basis.props.title": "Base de los datos",
-    "cochange_basis_md.props.content": "Una **sesión de trabajo** agrupa los cambios individuales de una persona con pausas de 30 minutos como máximo, como en el panel *Cambios recientes*, sin eventos masivos ni autores técnicos. Los **módulos** son las comunidades de la partición de clústeres, nombradas por `fm-graph-cluster`; el {{module_coverage_pct}} % de los objetos de las sesiones pertenece a uno. Los demás son nodos aislados del grafo de objetos: cuentan en el tamaño de la sesión, pero sus pares quedan fuera del acoplamiento. **Mismo módulo** es la proporción ponderada de pares dentro de un módulo; **por azar** es la proporción que alcanzaría un par de objetos aleatorio (Σ p² sobre los tamaños de módulo). Las sesiones de más de 50 objetos se marcan como grandes."
+    "cochange_basis_md.props.content": "Una **sesión de trabajo** agrupa los cambios individuales de una persona con pausas de 30 minutos como máximo, como en el panel *Cambios recientes*, sin eventos masivos ni autores técnicos. Los **módulos** son las comunidades de la partición de clústeres, nombradas por `fm-graph-cluster`; el {{module_coverage_pct}} % de los objetos de las sesiones pertenece a uno. Los demás son nodos aislados del grafo de objetos: cuentan en el tamaño de la sesión, pero sus pares quedan fuera de las proporciones. **Mismo módulo** es la proporción ponderada de pares dentro de un módulo; **por azar** es la proporción que alcanzaría un par de objetos aleatorio (Σ p² sobre los tamaños de módulo). Las sesiones de más de 50 objetos se marcan como grandes."
   }
 }

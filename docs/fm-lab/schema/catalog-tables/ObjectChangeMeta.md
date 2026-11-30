@@ -108,12 +108,11 @@ The system dashboard `hotspots` (`/dashboard/hotspots`) shows where maintenance 
 The system dashboard `cochange` (`/dashboard/cochange`) compares the work sessions with the modules of the object graph: which modules are changed together, and do the modules of the cluster partition match the way the solution is worked on?
 
 - **Work sessions** as in [*Recent changes*](#recent-changes-dashboard): consecutive individual changes of one person with gaps of at most 30 minutes, without mass events, technical authors, accounts and authorizations. Filters: files, person and period — *all* by default, because the view needs many sessions.
-- **Modules** are the communities of the partition that [fm-graph-cluster](../../skills/Skill%20fm-graph-cluster.md) writes, named by their semantic name, else by their heuristic name. Objects without a community — isolated nodes of the graph — count in the session size, but their pairs stay out of the coupling; the card *Data basis* names their share. Without a partition every file counts as one module, and a hint says so.
+- **Modules** are the communities of the partition that [fm-graph-cluster](../../skills/Skill%20fm-graph-cluster.md) writes, named by their semantic name, else by their heuristic name. Objects without a community — isolated nodes of the graph — count in the session size, but their pairs stay out of the shares; the card *Data basis* names their share. Without a partition every file counts as one module, and a hint says so.
 - **Weighting:** a pair of objects from a session with n objects weighs 1/(n−1). Each object spreads the weight 1 over its partners, so one session of 200 objects does not outweigh hundreds of small ones. Sessions of more than 50 objects are marked as large.
 - **KPIs:** sessions with at least two objects, object pairs, the weighted share of pairs within one module (*Same module*) and the share a random pair of objects would reach (*By chance*, Σ p² over the module sizes). A share far above chance means the modules follow the way the solution is changed.
-- **Module coupling:** module pairs by summed weight, with their object pairs and sessions; the chip *Within a module* lists the single modules instead. Searchable by module name.
 - **Sessions across modules:** the sessions that touched two or more modules, with their largest modules. Opening one lists exactly its changes in *Recent changes* (time window, person and the file filter).
-- **Bias:** each object keeps only its last stamp and therefore counts only in its last work session — the view shows what was *last* changed together, not how often.
+- **Bias:** each object keeps only its last stamp and therefore counts only in its last work session — the view shows what was *last* changed together, not how often. For the same reason the dashboard has no ranking of module pairs: almost every pair would rest on a single session.
 
 ## Module activity dashboard
 

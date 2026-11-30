@@ -35,8 +35,23 @@
 --   keinen Hash-Drift mehr, und eine Engine-Änderung meldet ihn unter beiden.
 --   gen_streamify_sql.sh übernimmt die Zeile unverändert.
 
--- @SCHEMA_VERSION 1.46.0
--- @SCHEMA_VERSION_DATE 2026-11-22
+-- @SCHEMA_VERSION 1.48.0
+-- @SCHEMA_VERSION_DATE 2026-11-30
+-- @SCHEMA_CHANGELOG 1.48.0: Inkrementeller Import je Datei, stabile Sortfelder (Konverter
+--   2.56.0): RelationshipCatalog.{Left,Right}_Sort_Field_IDs/_UUIDs/_TO_UUIDs filtern über
+--   die Feld-id statt über die Feld-UUID — FileMaker schreibt die UUID externer Sortfelder
+--   nicht in jedem Export; eine leere UUID bleibt NULL-Element, P4 löst sort_field über
+--   (TO-UUID, id) auf. Der Turbo-Merge löscht Mehrfach-Herkunftstabellen je Datei (nicht
+--   laufweit) und vergleicht übersprungene Kataloge zeilengenau; der Katalog-Gate gilt nur
+--   für dieselbe Konverter-/Schemaversion. Keine neue Spalte; geänderter Inhalt + Heilung
+--   inkrementell beschädigter Kataloge über den Neuaufbau → MINOR-Bump, Neuimport.
+-- @SCHEMA_CHANGELOG 1.47.0: Feldzuordnung von Import Records (Konverter 2.55.0): P2 liest je
+--   Zeile der Zuordnung (<Map kind>) statt jede FieldReference flach — „nicht importieren"
+--   (kind 1) ergibt keine Referenz und keine Kante mehr; nur „importieren" (kind 0) wird
+--   imports_to_field. Das Abgleichfeld (kind 2) bekommt finds_in_field, mit „Restliche Daten
+--   als neue Datensätze hinzufügen" (@addasnew) zusätzlich imports_to_field.
+--   ScriptStepParamRoleMap + Spalte Ref_XPath (expliziter Pfad mit Prädikaten, Vorrang vor
+--   der Param_Path-Kette). Neue Spalte + geänderte Kantensemantik → MINOR-Bump, Neuimport.
 -- @SCHEMA_CHANGELOG 1.46.0: Stile und Kopf der Designs (Konverter 2.54.0): ThemeCatalog +7
 --   Spalten aus den <Theme>-Attributen (Theme_Group, Base_Name, Base_Version, Theme_Version,
 --   Theme_Locale, Theme_Platform roh; Is_Default BOOLEAN aus @defaultTheme). Neue P3-Tabelle
@@ -1942,21 +1957,25 @@ SELECT
                 lambda s, i: s.PrimaryField.FieldReference.name
                   || CASE WHEN s.type = 'Descending' THEN ' (absteigend)' ELSE '' END), ', ')
          ELSE NULL END AS Left_Sort_Fields,
-    -- Index-gleiche Arrays: erst die Sort-Liste auf Einträge MIT FieldReference-UUID
-    -- filtern, dann UUID / id / TO-UUID daraus ableiten → alle drei bleiben ausgerichtet.
+    -- Index-aligned arrays: filter the sort list on entries WITH a FieldReference id,
+    -- then derive UUID / id / TO-UUID from it → all three stay aligned. The filter is
+    -- the id, not the UUID: FileMaker does not write the UUID of every sort-field
+    -- reference in every export (seen for fields of external TOs, UUID="" one export,
+    -- filled the next) — id and TO reference are always there, and P4 resolves the
+    -- canonical field via (TO UUID, field id). An empty UUID stays a NULL element.
     CASE WHEN LeftTable.SortSpecification.value
          THEN list_transform(list_filter(LeftTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
-                lambda s: s.PrimaryField.FieldReference.UUID)
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
+                lambda s: NULLIF(s.PrimaryField.FieldReference.UUID, ''))
          ELSE NULL END AS Left_Sort_Field_UUIDs,
     CASE WHEN LeftTable.SortSpecification.value
          THEN list_transform(list_filter(LeftTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
                 lambda s: s.PrimaryField.FieldReference.id)
          ELSE NULL END AS Left_Sort_Field_IDs,
     CASE WHEN LeftTable.SortSpecification.value
          THEN list_transform(list_filter(LeftTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
                 lambda s: s.PrimaryField.FieldReference.TableOccurrenceReference.UUID)
          ELSE NULL END AS Left_Sort_Field_TO_UUIDs,
     CASE WHEN LeftTable.SortSpecification.value
@@ -1972,17 +1991,17 @@ SELECT
          ELSE NULL END AS Right_Sort_Fields,
     CASE WHEN RightTable.SortSpecification.value
          THEN list_transform(list_filter(RightTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
-                lambda s: s.PrimaryField.FieldReference.UUID)
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
+                lambda s: NULLIF(s.PrimaryField.FieldReference.UUID, ''))
          ELSE NULL END AS Right_Sort_Field_UUIDs,
     CASE WHEN RightTable.SortSpecification.value
          THEN list_transform(list_filter(RightTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
                 lambda s: s.PrimaryField.FieldReference.id)
          ELSE NULL END AS Right_Sort_Field_IDs,
     CASE WHEN RightTable.SortSpecification.value
          THEN list_transform(list_filter(RightTable.SortSpecification.SortList.Sort,
-                lambda s: s.PrimaryField.FieldReference.UUID IS NOT NULL),
+                lambda s: s.PrimaryField.FieldReference.id IS NOT NULL),
                 lambda s: s.PrimaryField.FieldReference.TableOccurrenceReference.UUID)
          ELSE NULL END AS Right_Sort_Field_TO_UUIDs,
     CASE WHEN RightTable.SortSpecification.value

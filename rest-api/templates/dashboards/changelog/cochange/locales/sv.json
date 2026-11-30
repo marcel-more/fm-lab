@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Ändrade tillsammans",
-    "description": "Vilka moduler som ändras tillsammans under ett arbetspass: kopplingen mellan och inom modulerna i klusterindelningen och arbetspassen som korsar modulgränser."
+    "description": "Vilka moduler som ändras tillsammans under ett arbetspass: hur stor del av arbetet som stannar inom en modul i klusterindelningen och arbetspassen som korsar modulgränser."
   },
   "layout": {
     "cochange_no_meta.props.title": "Inga ändringsstämplar",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Samma modul (%)",
     "cochange_kpistrip.props.items[3].label": "Slumpvis (%)",
     "cochange_kpistrip.props.items[4].label": "Stora sessioner",
-    "cochange_coupling.props.title": "Modulkoppling",
-    "cochange_coupling.props.subtitle": "Viktade objektpar från arbetspassen: varje objekt fördelar vikten 1 på de övriga objekten i sitt pass, så att stora sessioner inte dominerar.",
-    "cochange_coupling_chips.props.options[0].label": "Mellan moduler",
-    "cochange_coupling_chips.props.options[1].label": "Inom en modul",
-    "cochange_between_table.props.searchPlaceholder": "Sök modul",
-    "cochange_between_table.props.columns[0].label": "Modul",
-    "cochange_between_table.props.columns[1].label": "Modul",
-    "cochange_between_table.props.columns[2].label": "Vikt",
-    "cochange_between_table.props.columns[3].label": "Par",
-    "cochange_between_table.props.columns[4].label": "Sessioner",
-    "cochange_between_table.props.empty.message": "Inget arbetspass under perioden berörde två moduler.",
-    "cochange_within_table.props.searchPlaceholder": "Sök modul",
-    "cochange_within_table.props.columns[0].label": "Modul",
-    "cochange_within_table.props.columns[1].label": "Vikt",
-    "cochange_within_table.props.columns[2].label": "Par",
-    "cochange_within_table.props.columns[3].label": "Sessioner",
-    "cochange_within_table.props.empty.message": "Inget arbetspass under perioden ändrade två objekt i samma modul.",
     "cochange_sessions.props.title": "Sessioner över modulgränser",
     "cochange_sessions.props.subtitle": "Arbetspass som berörde två eller fler moduler — öppna ett för att lista dess ändringar.",
     "cochange_sessions_table.props.columns[0].label": "Början",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Anmärkning",
     "cochange_sessions_table.props.empty.message": "Inget arbetspass under perioden korsade en modulgräns.",
     "cochange_basis.props.title": "Dataunderlag",
-    "cochange_basis_md.props.content": "Ett **arbetspass** samlar en persons enskilda ändringar med uppehåll på högst 30 minuter, som i instrumentpanelen *Senaste ändringar* — utan massändringar och tekniska författare. **Moduler** är klusterindelningens grupper, namngivna av `fm-graph-cluster`; {{module_coverage_pct}} % av passens objekt hör till en. Övriga är isolerade noder i objektgrafen: de räknas i passets storlek, men deras par utesluts ur kopplingen. **Samma modul** är den viktade andelen par inom en modul; **slumpvis** är andelen som ett slumpmässigt objektpar skulle nå (Σ p² över modulstorlekarna). Pass med fler än 50 objekt markeras som stora."
+    "cochange_basis_md.props.content": "Ett **arbetspass** samlar en persons enskilda ändringar med uppehåll på högst 30 minuter, som i instrumentpanelen *Senaste ändringar* — utan massändringar och tekniska författare. **Moduler** är klusterindelningens grupper, namngivna av `fm-graph-cluster`; {{module_coverage_pct}} % av passens objekt hör till en. Övriga är isolerade noder i objektgrafen: de räknas i passets storlek, men deras par utesluts ur andelarna. **Samma modul** är den viktade andelen par inom en modul; **slumpvis** är andelen som ett slumpmässigt objektpar skulle nå (Σ p² över modulstorlekarna). Pass med fler än 50 objekt markeras som stora."
   }
 }

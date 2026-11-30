@@ -527,11 +527,11 @@ cmd_language() {
             fs.writeFileSync(f, JSON.stringify(d, null, 2) + "\n");' "$f" "$code" \
             || die "$f is not valid JSON — fix or remove it, then run this again."
     elif grep -q '"agent_language"' "$f"; then
-        local tmp; tmp="$(mktemp)"
+        local tmp; tmp="$(mktemp "${TMPDIR:-/tmp}/fmlab.XXXXXX")"
         sed -e "s/\(\"agent_language\"[[:space:]]*:[[:space:]]*\)\"[^\"]*\"/\1\"$code\"/" "$f" > "$tmp" && cat "$tmp" > "$f"
         rm -f "$tmp"
     else
-        local tmp; tmp="$(mktemp)"
+        local tmp; tmp="$(mktemp "${TMPDIR:-/tmp}/fmlab.XXXXXX")"
         awk -v v="$code" '!done && /\{/ { sub(/\{/, "{\n  \"agent_language\": \"" v "\","); done = 1 } { print }' "$f" > "$tmp" && cat "$tmp" > "$f"
         rm -f "$tmp"
     fi

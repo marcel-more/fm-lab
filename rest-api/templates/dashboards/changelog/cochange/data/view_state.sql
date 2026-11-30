@@ -1,6 +1,5 @@
 -- View state of the dashboard "Changed together": whether the catalog has change
--- stamps, whether modules come from the community partition or stand in as files,
--- and which coupling table is shown (coupling = between (default) | within).
+-- stamps and whether modules come from the community partition or stand in as files.
 -- >>> shared filter block — identical in every dataset of the Changelog dashboards
 -- (unit test dashboard-changelog-blocks guards it); change it in all files at once.
 --   params    URL params, normalised ('' and absent → NULL / default). `type` and
@@ -219,9 +218,6 @@ module_counts AS (
 SELECT
     g.has_meta                                            AS has_change_meta,
     g.has_meta AND ps.has_partition                       AS has_partition,
-    g.has_meta AND NOT ps.has_partition                   AS module_is_file,
-    g.has_meta AND g.coupling <> 'within'                 AS coupling_between,
-    g.has_meta AND g.coupling = 'within'                  AS coupling_within
+    g.has_meta AND NOT ps.has_partition                   AS module_is_file
 FROM partition_state ps,
-     (SELECT (SELECT count(*) FROM ObjectChangeMeta) > 0                              AS has_meta,
-             COALESCE(NULLIF(CAST(getvariable('coupling') AS VARCHAR), ''), 'between') AS coupling) g;
+     (SELECT (SELECT count(*) FROM ObjectChangeMeta) > 0 AS has_meta) g;

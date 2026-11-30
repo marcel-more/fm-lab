@@ -8,9 +8,9 @@
 --                        scope: the chance that a random pair shares a module
 --   module_coverage_pct  session objects with a module (the rest are isolated
 --                        nodes of the graph and count only in n)
---   _weight_known        total weight of the pairs with two modules (the coupling
---                        table adds up to it); _weight_all = Σ n/2, the weight of
---                        all pairs — each object spreads exactly 1
+--   _weight_known        total weight of the pairs with two modules (the base of
+--                        same_module_pct); _weight_all = Σ n/2, the weight of all
+--                        pairs — each object spreads exactly 1
 -- >>> shared filter block — identical in every dataset of the Changelog dashboards
 -- (unit test dashboard-changelog-blocks guards it); change it in all files at once.
 --   params    URL params, normalised ('' and absent → NULL / default). `type` and

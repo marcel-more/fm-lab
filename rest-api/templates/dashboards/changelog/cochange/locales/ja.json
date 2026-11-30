@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "同時に変更",
-    "description": "1 つの作業セッションで同時に変更されるモジュール：クラスタ分割のモジュール間・モジュール内の結合と、モジュールの境界をまたぐ作業セッション。"
+    "description": "1 つの作業セッションで同時に変更されるモジュール：作業のうちクラスタ分割の 1 つのモジュール内に収まる割合と、モジュールの境界をまたぐ作業セッション。"
   },
   "layout": {
     "cochange_no_meta.props.title": "変更スタンプがありません",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "同じモジュール (%)",
     "cochange_kpistrip.props.items[3].label": "偶然 (%)",
     "cochange_kpistrip.props.items[4].label": "大規模セッション",
-    "cochange_coupling.props.title": "モジュールの結合",
-    "cochange_coupling.props.subtitle": "作業セッションから得た重み付きオブジェクトペア。各オブジェクトは重み 1 を同じセッションの他のオブジェクトに分配するため、大規模セッションが支配的になりません。",
-    "cochange_coupling_chips.props.options[0].label": "モジュール間",
-    "cochange_coupling_chips.props.options[1].label": "モジュール内",
-    "cochange_between_table.props.searchPlaceholder": "モジュールを検索",
-    "cochange_between_table.props.columns[0].label": "モジュール",
-    "cochange_between_table.props.columns[1].label": "モジュール",
-    "cochange_between_table.props.columns[2].label": "重み",
-    "cochange_between_table.props.columns[3].label": "ペア",
-    "cochange_between_table.props.columns[4].label": "セッション",
-    "cochange_between_table.props.empty.message": "この期間に 2 つのモジュールにまたがる作業セッションはありません。",
-    "cochange_within_table.props.searchPlaceholder": "モジュールを検索",
-    "cochange_within_table.props.columns[0].label": "モジュール",
-    "cochange_within_table.props.columns[1].label": "重み",
-    "cochange_within_table.props.columns[2].label": "ペア",
-    "cochange_within_table.props.columns[3].label": "セッション",
-    "cochange_within_table.props.empty.message": "この期間に 1 つのモジュールの 2 つのオブジェクトを変更した作業セッションはありません。",
     "cochange_sessions.props.title": "モジュールをまたぐセッション",
     "cochange_sessions.props.subtitle": "2 つ以上のモジュールにまたがった作業セッション。開くとその変更が一覧表示されます。",
     "cochange_sessions_table.props.columns[0].label": "開始",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "注記",
     "cochange_sessions_table.props.empty.message": "この期間にモジュールの境界をまたいだ作業セッションはありません。",
     "cochange_basis.props.title": "データの基準",
-    "cochange_basis_md.props.content": "**作業セッション** は、ダッシュボード *最近の変更* と同じく、1 人の個別の変更を間隔 30 分以内でまとめたものです（一括イベントと技術的な作成者を除く）。**モジュール** はクラスタ分割のコミュニティで、`fm-graph-cluster` が名前を付けます。セッションのオブジェクトのうち {{module_coverage_pct}} % がいずれかに属します。それ以外はオブジェクトグラフの孤立ノードで、セッションの大きさには数えますが、そのペアは結合から除外します。**同じモジュール** は 1 つのモジュール内のペアの重み付き割合、**偶然** はランダムなオブジェクトペアが達する割合です（モジュールサイズに対する Σ p²）。50 個を超えるオブジェクトを含むセッションは大規模として示されます。"
+    "cochange_basis_md.props.content": "**作業セッション** は、ダッシュボード *最近の変更* と同じく、1 人の個別の変更を間隔 30 分以内でまとめたものです（一括イベントと技術的な作成者を除く）。**モジュール** はクラスタ分割のコミュニティで、`fm-graph-cluster` が名前を付けます。セッションのオブジェクトのうち {{module_coverage_pct}} % がいずれかに属します。それ以外はオブジェクトグラフの孤立ノードで、セッションの大きさには数えますが、そのペアは割合から除外します。**同じモジュール** は 1 つのモジュール内のペアの重み付き割合、**偶然** はランダムなオブジェクトペアが達する割合です（モジュールサイズに対する Σ p²）。50 個を超えるオブジェクトを含むセッションは大規模として示されます。"
   }
 }

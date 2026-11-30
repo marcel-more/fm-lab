@@ -147,6 +147,20 @@ WHERE ds_uuid IS NOT NULL AND COALESCE(ds_id, 0) <> 0;
 -- (Set Field, Sort Records, Import Records, Perform Find, Replace Field Contents,
 -- Show Custom Dialog, etc.). TO-Auflösung relativ zur FieldReference, damit Steps
 -- mit mehreren Feld-TO-Paaren (Import Records) korrekt aufgelöst werden.
+--
+-- Import Records (Step 35) liest NICHT flach: jede Zeile der Feldzuordnung ist ein
+-- <Map kind="…"> mit genau einer FieldReference, und nur die Art der Zuordnung sagt,
+-- ob der Import das Feld anfasst — kind 0 = importieren (Ziel), kind 1 = nicht
+-- importieren (keine Referenz, auch mit Options="2" = nur Auto-Enter: das schreibt
+-- die Felddefinition, nicht die Quelle), kind 2 = abgleichen (Suchkriterium des
+-- Updates). Gelesen werden deshalb nur kind 0 und 2. Mit „Restliche Daten als neue
+-- Datensätze hinzufügen" (ImportField/@addasnew="True") erhalten neue Datensätze den
+-- Abgleichwert — das Abgleichfeld wird dann AUCH geschrieben und bekommt eine zweite
+-- Referenzzeile, damit P4 (StepFieldParamRoles, Paarung über Occurrence) ihm beide
+-- Rollen geben kann. Kriterium ist das sprachunabhängige @kind, nie Map/@name
+-- („Source field N import to" ist nicht als unlokalisiert zugesichert). Neben den Map-
+-- Einträgen trägt der Schritt keine FieldReference (Formeln für Quelle/XSL hängen als
+-- DDRREF bzw. Text an).
 INSERT INTO XMLStepReferences
 SELECT
     Script_UUID,
@@ -173,7 +187,16 @@ FROM (
     FROM (
         SELECT
             Script_UUID, Step_UUID, Step_Name, Step_Index, File_Name,
-            unnest(xml_extract_elements(Step_XML, '//FieldReference')) as field_ref_xml
+            unnest(CASE
+                WHEN Step_ID = 35 THEN list_concat(
+                    xml_extract_elements(Step_XML,
+                        '/Step/ParameterValues/Parameter[@type=''ImportField'']/ImportField/Field/Map[@kind=''0'' or @kind=''2'']/FieldReference'),
+                    -- zweite Zeile je Abgleichfeld nur bei addasnew (LIKE spart den Parse sonst)
+                    CASE WHEN Step_XML LIKE '%addasnew="True"%' THEN xml_extract_elements(Step_XML,
+                        '/Step/ParameterValues/Parameter[@type=''ImportField'']/ImportField[@addasnew=''True'']/Field/Map[@kind=''2'']/FieldReference')
+                    END)
+                ELSE xml_extract_elements(Step_XML, '//FieldReference')
+            END) as field_ref_xml
         FROM StepsForScripts
         -- Opt 3A: LIKE-Vorfilter überspringt Steps ohne FieldReference komplett (kein DOM-Parse).
         -- Ein XPath-Match auf //FieldReference impliziert den Substring → kein Treffer fällt weg
@@ -184,8 +207,9 @@ FROM (
 WHERE ref_uuid IS NOT NULL
   -- Import-Records-Platzhalter ausfiltern: nicht zugeordnete Quellspalten einer
   -- Importzuordnung stehen als '<FieldReference id="0" name="" UUID="">' im Map —
-  -- weder Name noch UUID → keine echte Feldreferenz (sonst ~14,8k dangling
-  -- imports_to_field-Links + „Ziel nicht im Datenbestand" in der Step-Anzeige).
+  -- weder Name noch UUID → keine echte Feldreferenz (sonst dangling imports_to_field-
+  -- Links + „Ziel nicht im Datenbestand" in der Step-Anzeige). Sie tragen kind 1 und
+  -- fallen schon über die Map-Auswahl oben weg; der Filter bleibt als Schutz.
   AND NOT (COALESCE(ref_uuid, '') = '' AND COALESCE(ref_name, '') = '');
 
 -- Go to Related Record → TableOccurrenceReference

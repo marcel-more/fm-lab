@@ -1,7 +1,7 @@
 {
   "manifest": {
     "title": "Alterados juntos",
-    "description": "Quais módulos são alterados juntos numa sessão de trabalho: o acoplamento entre e dentro dos módulos da partição em clusters e as sessões de trabalho que cruzam limites de módulo."
+    "description": "Quais módulos são alterados juntos numa sessão de trabalho: quanto do trabalho fica dentro de um módulo da partição em clusters e as sessões de trabalho que cruzam limites de módulo."
   },
   "layout": {
     "cochange_no_meta.props.title": "Sem carimbos de alteração",
@@ -24,23 +24,6 @@
     "cochange_kpistrip.props.items[2].label": "Mesmo módulo (%)",
     "cochange_kpistrip.props.items[3].label": "Por acaso (%)",
     "cochange_kpistrip.props.items[4].label": "Sessões grandes",
-    "cochange_coupling.props.title": "Acoplamento de módulos",
-    "cochange_coupling.props.subtitle": "Pares de objetos ponderados das sessões de trabalho: cada objeto distribui o peso 1 pelos demais objetos da sua sessão, para que as sessões grandes não dominem.",
-    "cochange_coupling_chips.props.options[0].label": "Entre módulos",
-    "cochange_coupling_chips.props.options[1].label": "Dentro de um módulo",
-    "cochange_between_table.props.searchPlaceholder": "Pesquisar módulo",
-    "cochange_between_table.props.columns[0].label": "Módulo",
-    "cochange_between_table.props.columns[1].label": "Módulo",
-    "cochange_between_table.props.columns[2].label": "Peso",
-    "cochange_between_table.props.columns[3].label": "Pares",
-    "cochange_between_table.props.columns[4].label": "Sessões",
-    "cochange_between_table.props.empty.message": "Nenhuma sessão de trabalho neste período tocou dois módulos.",
-    "cochange_within_table.props.searchPlaceholder": "Pesquisar módulo",
-    "cochange_within_table.props.columns[0].label": "Módulo",
-    "cochange_within_table.props.columns[1].label": "Peso",
-    "cochange_within_table.props.columns[2].label": "Pares",
-    "cochange_within_table.props.columns[3].label": "Sessões",
-    "cochange_within_table.props.empty.message": "Nenhuma sessão de trabalho neste período alterou dois objetos do mesmo módulo.",
     "cochange_sessions.props.title": "Sessões entre módulos",
     "cochange_sessions.props.subtitle": "Sessões de trabalho que tocaram dois ou mais módulos — abra uma para listar as alterações.",
     "cochange_sessions_table.props.columns[0].label": "Início",
@@ -53,6 +36,6 @@
     "cochange_sessions_table.props.columns[7].label": "Observação",
     "cochange_sessions_table.props.empty.message": "Nenhuma sessão de trabalho neste período cruzou um limite de módulo.",
     "cochange_basis.props.title": "Base dos dados",
-    "cochange_basis_md.props.content": "Uma **sessão de trabalho** agrupa as alterações individuais de uma pessoa com intervalos de no máximo 30 minutos, como no painel *Alterações recentes* — sem eventos em massa nem autores técnicos. Os **módulos** são as comunidades da partição em clusters, nomeadas pelo `fm-graph-cluster`; {{module_coverage_pct}} % dos objetos das sessões pertencem a um deles. Os demais são nós isolados do grafo de objetos: contam no tamanho da sessão, mas os seus pares ficam fora do acoplamento. **Mesmo módulo** é a proporção ponderada de pares dentro de um módulo; **por acaso** é a proporção que um par de objetos aleatório alcançaria (Σ p² sobre os tamanhos dos módulos). Sessões com mais de 50 objetos são marcadas como grandes."
+    "cochange_basis_md.props.content": "Uma **sessão de trabalho** agrupa as alterações individuais de uma pessoa com intervalos de no máximo 30 minutos, como no painel *Alterações recentes* — sem eventos em massa nem autores técnicos. Os **módulos** são as comunidades da partição em clusters, nomeadas pelo `fm-graph-cluster`; {{module_coverage_pct}} % dos objetos das sessões pertencem a um deles. Os demais são nós isolados do grafo de objetos: contam no tamanho da sessão, mas os seus pares ficam fora das proporções. **Mesmo módulo** é a proporção ponderada de pares dentro de um módulo; **por acaso** é a proporção que um par de objetos aleatório alcançaria (Σ p² sobre os tamanhos dos módulos). Sessões com mais de 50 objetos são marcadas como grandes."
   }
 }

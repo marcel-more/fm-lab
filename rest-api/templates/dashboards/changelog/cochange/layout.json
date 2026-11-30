@@ -61,7 +61,6 @@
                   "label": "File",
                   "emptyOptionLabel": "All files",
                   "resetParams": [
-                    "page",
                     "spage"
                   ],
                   "multiple": true
@@ -78,7 +77,6 @@
                   "label": "Person",
                   "emptyOptionLabel": "All persons",
                   "resetParams": [
-                    "page",
                     "spage"
                   ]
                 }
@@ -106,7 +104,6 @@
               "param": "days",
               "default": "all",
               "resetParams": [
-                "page",
                 "spage"
               ],
               "options": [
@@ -206,151 +203,6 @@
                   "format": "number"
                 }
               ]
-            }
-          }
-        ]
-      },
-      {
-        "type": "Card",
-        "id": "cochange_coupling",
-        "props": {
-          "span": 12,
-          "title": "Module coupling",
-          "subtitle": "Weighted object pairs from the work sessions: every object spreads the weight 1 over the other objects of its session, so large sessions do not dominate."
-        },
-        "visibleWhen": {
-          "dataset": "view_state",
-          "field": "has_change_meta",
-          "truthy": true
-        },
-        "children": [
-          {
-            "type": "FilterChips",
-            "id": "cochange_coupling_chips",
-            "props": {
-              "param": "coupling",
-              "default": "between",
-              "resetParams": [
-                "page"
-              ],
-              "options": [
-                {
-                  "value": "between",
-                  "label": "Between modules"
-                },
-                {
-                  "value": "within",
-                  "label": "Within a module"
-                }
-              ]
-            }
-          },
-          {
-            "type": "Table",
-            "id": "cochange_between_table",
-            "data": {
-              "dataset": "module_pairs"
-            },
-            "visibleWhen": {
-              "dataset": "view_state",
-              "field": "coupling_between",
-              "truthy": true
-            },
-            "props": {
-              "density": "compact",
-              "rowKey": "row_key",
-              "pageParam": "page",
-              "searchParam": "mq",
-              "sortable": true,
-              "sortParam": "sort",
-              "searchable": true,
-              "searchPlaceholder": "Search module",
-              "columns": [
-                {
-                  "field": "module_a",
-                  "label": "Module"
-                },
-                {
-                  "field": "module_b",
-                  "label": "Module"
-                },
-                {
-                  "field": "weight",
-                  "label": "Weight",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                },
-                {
-                  "field": "pairs",
-                  "label": "Pairs",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                },
-                {
-                  "field": "sessions",
-                  "label": "Sessions",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                }
-              ],
-              "empty": {
-                "message": "No work session in this period touched two modules."
-              }
-            }
-          },
-          {
-            "type": "Table",
-            "id": "cochange_within_table",
-            "data": {
-              "dataset": "module_pairs"
-            },
-            "visibleWhen": {
-              "dataset": "view_state",
-              "field": "coupling_within",
-              "truthy": true
-            },
-            "props": {
-              "density": "compact",
-              "rowKey": "row_key",
-              "pageParam": "page",
-              "searchParam": "mq",
-              "sortable": true,
-              "sortParam": "sort",
-              "searchable": true,
-              "searchPlaceholder": "Search module",
-              "columns": [
-                {
-                  "field": "module_a",
-                  "label": "Module"
-                },
-                {
-                  "field": "weight",
-                  "label": "Weight",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                },
-                {
-                  "field": "pairs",
-                  "label": "Pairs",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                },
-                {
-                  "field": "sessions",
-                  "label": "Sessions",
-                  "align": "right",
-                  "format": "number",
-                  "nowrap": true
-                }
-              ],
-              "empty": {
-                "message": "No work session in this period changed two objects of one module."
-              }
             }
           }
         ]
@@ -470,7 +322,7 @@
             "type": "Markdown",
             "id": "cochange_basis_md",
             "props": {
-              "content": "A **work session** groups the individual changes of one person with gaps of at most 30 minutes, as in the dashboard *Recent changes* — without mass events and technical authors. **Modules** are the communities of the cluster partition, named by `fm-graph-cluster`; {{module_coverage_pct}} % of the session objects belong to one. The others are isolated nodes of the object graph: they count in the session size, their pairs are left out of the coupling. **Same module** is the weighted share of pairs within one module; **by chance** is the share a random pair of objects would reach (Σ p² over the module sizes). Sessions of more than 50 objects are marked as large."
+              "content": "A **work session** groups the individual changes of one person with gaps of at most 30 minutes, as in the dashboard *Recent changes* — without mass events and technical authors. **Modules** are the communities of the cluster partition, named by `fm-graph-cluster`; {{module_coverage_pct}} % of the session objects belong to one. The others are isolated nodes of the object graph: they count in the session size, their pairs are left out of the shares. **Same module** is the weighted share of pairs within one module; **by chance** is the share a random pair of objects would reach (Σ p² over the module sizes). Sessions of more than 50 objects are marked as large."
             }
           }
         ]

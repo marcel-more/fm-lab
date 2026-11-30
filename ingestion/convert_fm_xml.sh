@@ -1,6 +1,6 @@
 #!/bin/bash
 # FileMaker XML to DuckDB Conversion Script
-# version 5.5.0 - 2026-09-12
+# version 5.6.0 - 2026-11-30
 #
 #
 #   *** KATANA XML Engine ***
@@ -39,7 +39,7 @@
 #   convert_fm_xml.sh --batch --memory_limit 4GB              # Limit DuckDB RAM (e.g. 4GB, 60%)
 #   convert_fm_xml.sh --all                                   # Alias for --batch
 #   convert_fm_xml.sh --batch --solution erp-live             # Import a specific solution bundle (default: active solution)
-#   convert_fm_xml.sh --test                                  # Test mode (tools/tests/fixtures/xml/ → fm_test.duckdb)
+#   convert_fm_xml.sh --test                                  # Test mode (coverage fixtures of one SaXML profile → db/fm_test_<set>.duckdb)
 #   convert_fm_xml.sh --test --fail-fast                      # Test mode (stop on first error)
 #
 # Adaptive default (no mode flag): turbo + --auto (OOM backoff) + SAX streaming when
@@ -212,6 +212,32 @@ export DUCKDB_AGENT_MODE=0
 # on the next --changed-only run, a full re-conversion is triggered. Bump it as soon
 # as the CONVERSION RESULT can change (new columns, changed
 # extraction/normalization) — independent of the header or @SCHEMA_VERSION.
+#   2.56.0 — Incremental merge per file, stable relationship sort fields
+#           (@SCHEMA_VERSION 1.48.0, master rebuild): the turbo catalog merge
+#           scopes the multi-fed DELETE (ScriptTriggers, DuplicateAbsorptions,
+#           DuplicateAbsorptionDetails, CatalogChangeMeta) to the catalogs each FILE
+#           reparsed (was run-wide: a file that skipped its LayoutCatalog lost its
+#           layout triggers, census and stamp when another file reparsed its own);
+#           the owner-scope skip test matches whole "<file>\t<catalog>" lines (was a
+#           substring: "Settings" took "PIM Settings"'s skip, rows of a table that dropped to
+#           zero survived); the catalog gate skips only catalogs stamped by this
+#           converter/schema version and nothing when the part path merges (part
+#           path with skipped chunks stops with a clear error); P6 drops the
+#           manifest rows of files with an incomplete census, so the next import
+#           re-parses them. The catalog merge is file-atomic: a file with a failed
+#           chunk contributes nothing and keeps its previous catalog (was: its
+#           healthy chunks merged, the failed catalog emptied until the next run).
+#           P1 filters relationship sort lists on the field id, not
+#           the field UUID (FileMaker leaves it empty in some exports) — the id list
+#           and the sort_field links no longer depend on the export.
+#   2.55.0 — Import Records field mapping (@SCHEMA_VERSION 1.47.0, master rebuild):
+#           P2 reads the mapping row by row (<Map kind>) instead of every
+#           FieldReference flat. "Don't import" (kind 1) yields no reference and no
+#           edge; only "import" (kind 0) becomes imports_to_field. The match field
+#           (kind 2) gets finds_in_field, with "Add remaining data as new records"
+#           (@addasnew) also imports_to_field. ScriptStepParamRoleMap gains
+#           Ref_XPath (explicit path with predicates, wins over the Param_Path
+#           chain).
 #   2.54.0 — Named theme styles and theme header (@SCHEMA_VERSION 1.46.0, master
 #           rebuild): P1 ThemeCatalog reads the <Theme> attributes Group,
 #           baseName, baseVersion, version, locale, platform (raw) and
@@ -768,7 +794,7 @@ export DUCKDB_AGENT_MODE=0
 #           duplicates (same UUID, distinct object ids) separately from FileMaker's
 #           double serialization; the catmerge a2 dup report is persisted into the
 #           new MergeAbsorptions table (best-effort, s. convert_turbo.sh).
-CONVERTER_VERSION="2.54.0"
+CONVERTER_VERSION="2.56.0"
 PROJECT_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd))"
 # Engine root: the ingestion/ directory this script lives in. ALL engine-internal
 # assets (sql/, engine/, lib/, fixtures/, version_check.json, gen_streamify_sql.sh)
@@ -4328,16 +4354,32 @@ postprocess_db() {
     # row. A violation means the census was overwritten or lost after P1 — the
     # absorbed-duplicate check and the UUID-healing map of the file are then
     # not trustworthy.
+    # Self-heal: the turbo manifest still certifies the lost slices as unchanged,
+    # so a plain re-import would skip the same catalogs again (or the whole file,
+    # when its XML is unchanged). Dropping the manifest rows of the affected files
+    # (file + per-catalog) makes the next --changed-only run treat them as new and
+    # re-parse them completely (a missing row only ever costs the skip, never
+    # correctness — same contract as _manifest_write_single).
     CHECKS_RUN=$((CHECKS_RUN + 1))
     local ci_bad
     ci_bad=$(pp_num "SELECT COUNT(*) FROM v_check_census_integrity")
     if [ "$ci_bad" -gt 0 ]; then
-        local ci_files ci_detail
+        local ci_files ci_detail ci_in ci_hint
         ci_files=$(pp_query "SELECT string_agg(DISTINCT File_Name, ', ' ORDER BY File_Name) FROM v_check_census_integrity")
         ci_detail=$(pp_query "SELECT string_agg(Catalog || '/' || File_Name || ' (' || COALESCE(Source_Records::VARCHAR, 'none') || ' < ' || Stored_Rows || ')', ', ' ORDER BY File_Name, Catalog) FROM (SELECT * FROM v_check_census_integrity LIMIT 10)")
+        ci_hint="Re-import the file(s): ${ci_files:-?} — absorbed duplicates and the UUID-healing map of these files are not reliable until then"
+        if [ -n "${MANIFEST_DB:-}" ] && [ -f "$MANIFEST_DB" ]; then
+            ci_in=$(duckdb_cli -readonly "$DB_FILE" -noheader -list -c \
+                "SELECT string_agg(DISTINCT '''' || replace(File_Name, '''', '''''') || '''', ',') FROM v_check_census_integrity;" 2>/dev/null)
+            if [ -n "$ci_in" ] && duckdb_cli "$MANIFEST_DB" -c \
+                "DELETE FROM manifest_catalog WHERE file_name IN (SELECT file_name FROM manifest_file WHERE internal_file_name IN ($ci_in));
+                 DELETE FROM manifest_file WHERE internal_file_name IN ($ci_in);" >/dev/null 2>&1; then
+                ci_hint="The next import re-parses the file(s) completely: ${ci_files:-?} (their manifest entries were dropped) — until then absorbed duplicates and the UUID-healing map of these files are not reliable"
+            fi
+        fi
         add_finding consistency warn \
           "Duplicate census incomplete for $ci_bad catalog/file combination(s) (census < stored rows): ${ci_detail:-?}" \
-          "Re-import the file(s): ${ci_files:-?} — absorbed duplicates and the UUID-healing map of these files are not reliable until then"
+          "$ci_hint"
     fi
 
     # File options coverage: every imported file carries one FileOptionsCatalog
